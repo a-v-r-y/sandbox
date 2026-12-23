@@ -394,7 +394,11 @@ function mkEl(tag,cls,html){ const e=document.createElement(tag); if(cls)e.class
 const DPR=Math.min(2,window.devicePixelRatio||1);
 function fitCanvas(cv,hCss){ const w=cv.clientWidth||cv.parentElement.clientWidth||600; const h=hCss||Math.round(w*0.56); cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR); cv.style.height=h+"px"; const ctx=cv.getContext("2d"); ctx.setTransform(DPR,0,0,DPR,0,0); return {ctx,W:w,H:h}; }
 function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
-function themeColors(){ return { ink:cssVar("--ink"), ink2:cssVar("--ink2"), ink3:cssVar("--ink3"), line:cssVar("--line"), panel:cssVar("--panel"), panel2:cssVar("--panel2"), accent:cssVar("--accent"), good:cssVar("--good"), bad:cssVar("--bad"), warn:cssVar("--warn") }; }
+let _themeCache=null,_themeKey="";
+function themeColors(){ const key=(document.documentElement.dataset.theme||"")+"|"+(window.matchMedia("(prefers-color-scheme: dark)").matches?"d":"l");
+  if(_themeCache&&key===_themeKey)return _themeCache; _themeKey=key;
+  _themeCache={ ink:cssVar("--ink"), ink2:cssVar("--ink2"), ink3:cssVar("--ink3"), line:cssVar("--line"), panel:cssVar("--panel"), panel2:cssVar("--panel2"), accent:cssVar("--accent"), good:cssVar("--good"), bad:cssVar("--bad"), warn:cssVar("--warn") };
+  return _themeCache; }
 
 /* ================= categories & registry ================= */
 const CATS={
@@ -588,7 +592,7 @@ function expCard(e){
   requestAnimationFrame(()=>drawArt(cv,e.art));
   let artRaf=null;
   card.addEventListener("pointerenter",()=>{ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const tick=t=>{ ART_PHASE=t/420; drawArt(cv,e.art); artRaf=requestAnimationFrame(tick); };
+    const tick=t=>{ if(!cv.isConnected){ artRaf=null; return; } ART_PHASE=t/420; drawArt(cv,e.art); artRaf=requestAnimationFrame(tick); };
     artRaf=requestAnimationFrame(tick); });
   card.addEventListener("pointerleave",()=>{ if(artRaf)cancelAnimationFrame(artRaf); ART_PHASE=0; drawArt(cv,e.art); });
   body.querySelector(".save-btn").addEventListener("click",ev=>{ saveExperiment(e.id,{}); ev.target.textContent="★ Saved"; toast("Saved “"+e.t+"” to My Experiments (this session)."); });
@@ -812,7 +816,8 @@ function view404(){
 
 /* ================= share codes ================= */
 function encodeShareCode(id,params){ try{ return btoa(unescape(encodeURIComponent(JSON.stringify({v:1,id,p:params||{}})))); }catch(e){ return ""; } }
-function decodeShareCode(code){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(code.trim())))); if(o&&EXP[o.id]) return {id:o.id,params:o.p||{}}; }catch(e){} return null; }
+function decodeShareCode(code){ try{ code=String(code||"").trim(); if(!code||code.length>20000)return null;
+  const o=JSON.parse(decodeURIComponent(escape(atob(code)))); if(o&&EXP[o.id]) return {id:o.id,params:(o.p&&typeof o.p==="object")?o.p:{}}; }catch(e){} return null; }
 function copyShareCode(id,params){
   const code=encodeShareCode(id,params);
   let m=$("#codeModal");
@@ -898,7 +903,7 @@ function viewExperiment(exp,q){
   /* controls */
   function regCtl(key,entry){ S.controls[key]=entry; }
   S.addSlider=(key,o)=>{
-    if(S.initial[key]!=null) o.val=S.initial[key];
+    if(S.initial[key]!=null){ const iv=parseFloat(S.initial[key]); if(isFinite(iv)) o.val=clamp(iv,o.min,o.max); }
     S.params[key]=o.val;
     const wrap=mkEl("div","ctl");
     const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`);
@@ -913,7 +918,7 @@ function viewExperiment(exp,q){
     return inp;
   };
   S.addSelect=(key,o)=>{
-    if(S.initial[key]!=null) o.val=S.initial[key];
+    if(S.initial[key]!=null&&o.options.some(op=>String(op.value)===String(S.initial[key]))) o.val=S.initial[key];
     S.params[key]=o.val;
     const wrap=mkEl("div","ctl"); const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`); wrap.appendChild(lab);
     const sel=mkEl("select"); sel.setAttribute("aria-label",o.label);
@@ -934,7 +939,7 @@ function viewExperiment(exp,q){
     return inp;
   };
   S.addText=(key,o)=>{
-    if(S.initial[key]!=null) o.val=S.initial[key];
+    if(S.initial[key]!=null) o.val=String(S.initial[key]).slice(0,2000);
     S.params[key]=o.val;
     const wrap=mkEl("div","ctl"); const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`); wrap.appendChild(lab);
     const inp=mkEl("input"); inp.type="text"; inp.value=o.val; inp.setAttribute("aria-label",o.label); if(o.placeholder)inp.placeholder=o.placeholder;
@@ -949,9 +954,11 @@ function viewExperiment(exp,q){
   S.setParam=(key,v)=>{ if(S.controls[key]) S.controls[key].set(v); else S.params[key]=v; if(S.onParam)S.onParam(key); };
   S.getParams=()=>{ const o={}; Object.keys(S.params).forEach(k=>{ o[k]=S.params[k]; }); return o; };
   /* live data */
-  let dataTimer=-10000;
-  S.setData=(pairs)=>{ S.lastData=pairs; const now=performance.now(); if(now-dataTimer<110) return; dataTimer=now;
-    $("#dataGrid").innerHTML=pairs.map(p=>`<div class="datum"><div class="k">${esc(p[0])}</div><div class="v">${p[1]}${p[2]?` <small>${esc(p[2])}</small>`:""}</div></div>`).join(""); };
+  let dataTimer=-10000, dataTrail=null; const dataGridEl=$("#dataGrid");
+  S.setData=(pairs)=>{ S.lastData=pairs; const now=performance.now();
+    if(now-dataTimer<110){ if(!dataTrail)dataTrail=setTimeout(()=>{ dataTrail=null; if(dataGridEl.isConnected)S.setData(S.lastData); },120); return; }
+    dataTimer=now;
+    dataGridEl.innerHTML=pairs.map(p=>`<div class="datum"><div class="k">${esc(p[0])}</div><div class="v">${esc(p[1])}${p[2]?` <small>${esc(p[2])}</small>`:""}</div></div>`).join(""); };
   S.addGraph=(h=120)=>{ const c=mkEl("canvas"); c.style.width="100%"; c.style.border="1px solid var(--line)"; c.style.borderRadius="8px"; c.style.background="var(--panel2)"; S.dataExtraEl.appendChild(c);
     const f=fitCanvas(c,h); return {cv:c,ctx:f.ctx,W:f.W,H:f.H,redraw(){ const g=fitCanvas(c,h); this.ctx=g.ctx; this.W=g.W; this.H=g.H; }}; };
   /* transport + loop */
@@ -966,7 +973,9 @@ function viewExperiment(exp,q){
   $("#tSpeed").addEventListener("change",e=>{ S.speed=parseFloat(e.target.value); });
   let raf,last=performance.now();
   const loop=t=>{ const dt=Math.min(0.05,(t-last)/1000); last=t;
-    if(S.running&&S.update){ S.update(dt*S.speed); if(S.draw)S.draw(); }
+    if(S.running&&S.update){ try{ S.update(dt*S.speed); if(S.draw)S.draw(); }
+      catch(err){ console.error(err); S.setRunning(false); S.showMsg("This lab hit an error and paused. Press Reset to recover.",6000); }
+      if(S.samples.length>4000)S.samples.splice(0,S.samples.length-4000); }
     raf=requestAnimationFrame(loop); };
   /* mount the module */
   try{ (SIMS[exp.id]||(()=>{ S.hideCanvas(); S.ctlEl.innerHTML="<p>Module unavailable.</p>"; }))(S); }
@@ -1100,7 +1109,11 @@ function renderDataTab(exp,S){
     const tb=$("#sampleRows",w);
     if(tb)tb.innerHTML=rows.map(r=>`<tr>${keys.map(k=>`<td>${esc(fmt(r[k],3))}</td>`).join("")}</tr>`).join("");
     drawSampleGraph(); };
-  S.refreshSamples=showSamples;
+  let sampleTimer=0,sampleQueued=false;
+  S.refreshSamples=()=>{ const now=performance.now();
+    if(now-sampleTimer<220){ if(!sampleQueued){ sampleQueued=true;
+      setTimeout(()=>{ sampleQueued=false; sampleTimer=performance.now(); showSamples(); },230); } return; }
+    sampleTimer=now; showSamples(); };
   $("#dxCsv").addEventListener("click",()=>{ download(exp.id+"-readout.csv","quantity,value,unit\n"+S.lastData.map(p=>[p[0],String(p[1]).replace(/<[^>]+>/g,""),p[2]||""].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv"); });
   $("#dxJson").addEventListener("click",()=>{ download(exp.id+"-config.json",JSON.stringify({experiment:exp.id,exportedAt:new Date().toISOString(),parameters:S.getParams(),readings:S.lastData.map(p=>({quantity:p[0],value:String(p[1]).replace(/<[^>]+>/g,""),unit:p[2]||""}))},null,2),"application/json"); });
   $("#dxSamples").addEventListener("click",()=>{ if(!S.samples.length){ toast("This lab hasn't recorded samples yet — run it first."); return; } const keys=Object.keys(S.samples[0]); download(exp.id+"-samples.csv",keys.join(",")+"\n"+S.samples.map(r=>keys.map(k=>r[k]).join(",")).join("\n"),"text/csv"); });
@@ -1206,14 +1219,16 @@ SIMS.projectile=function(S){
   S.addSlider("speed",{label:"Initial velocity",min:1,max:60,step:0.5,val:24,unit:"m/s"});
   S.addSlider("angle",{label:"Launch angle",min:0,max:90,step:1,val:45,unit:"°"});
   S.addSlider("mass",{label:"Mass",min:0.2,max:20,step:0.1,val:2,unit:"kg"});
-  S.addSlider("gravity",{label:"Gravity",min:0,max:25,step:0.01,val:9.81,unit:"m/s²"});
+  S.addSlider("gravity",{label:"Gravity",min:0,max:25,step:0.01,val:9.81,unit:"m/s²",hint:"0 = deep space — no gravity, the projectile flies straight and never lands."});
   S.addSlider("height",{label:"Launch height",min:0,max:30,step:0.5,val:0,unit:"m"});
   S.addSlider("drag",{label:"Air resistance (drag k)",min:0,max:0.02,step:0.0005,val:0,unit:"",hint:"Simplified quadratic drag: F = −k·|v−wind|·(v−wind). 0 = vacuum."});
   S.addSlider("wind",{label:"Wind (+ tailwind)",min:-15,max:15,step:0.5,val:0,unit:"m/s"});
   S.addToggle("challenge",{label:"Challenge: target flag",val:false});
   const graph=S.addGraph(110);
   let st, hist;
-  function analytics(){ const th=P.angle*Math.PI/180, v=P.speed, g=Math.max(P.gravity,0.0001);
+  const deepSpace=()=>P.gravity<=0;
+  function analytics(){ if(deepSpace())return null;
+    const th=P.angle*Math.PI/180, v=P.speed, g=P.gravity;
     const tof=(v*Math.sin(th)+Math.sqrt(Math.pow(v*Math.sin(th),2)+2*g*P.height))/g;
     return {range:v*Math.cos(th)*tof, tof, hmax:P.height+Math.pow(v*Math.sin(th),2)/(2*g)}; }
   S.resetFn=function(){ const th=P.angle*Math.PI/180;
@@ -1222,41 +1237,53 @@ SIMS.projectile=function(S){
   S.onParam=()=>{ if(st&&(st.t===0)) S.resetFn(); };
   S.resetFn();
   S.update=function(dt){ if(st.landed) return;
-    const sub=8, h=dt/sub, k=P.drag, m=P.mass;
+    const sub=Math.min(80,Math.max(8,Math.ceil(dt/0.004))), h=dt/sub, k=P.drag, m=P.mass;
     for(let i=0;i<sub;i++){ if(st.landed)break;
       const rvx=st.vx-P.wind, rvy=st.vy, sp=Math.hypot(rvx,rvy);
       const ax=-k*sp*rvx/m, ay=-P.gravity-k*sp*rvy/m;
       st.vx+=ax*h; st.vy+=ay*h; st.x+=st.vx*h; st.y+=st.vy*h; st.t+=h;
       if(st.y>st.maxY)st.maxY=st.y;
-      if(st.y<=0&&st.t>0.01){ st.y=0; st.landed=true; st.range=st.x; st.tof=st.t;
+      if(st.y<=0&&st.vy<0&&st.t>0.01){ st.y=0; st.landed=true; st.range=st.x; st.tof=st.t;
         if(P.challenge){ const d=Math.abs(st.x-st.target);
           if(d<=3){ S.showMsg("Target hit at "+fmt(P.speed,1)+" m/s! "+(Session.bestVelocity==null||P.speed<Session.bestVelocity?"New session best!":""),6000); if(Session.bestVelocity==null||P.speed<Session.bestVelocity)Session.bestVelocity=P.speed; }
           else S.showMsg("Missed by "+fmt(d,1)+" m — target at "+fmt(st.target,0)+" m. Adjust and reset.",5000); } }
+      else if(st.y<0)st.y=0;
     }
-    st.trail.push([st.x,st.y]); if(st.trail.length>4000)st.trail.shift();
+    st.trail.push([st.x,st.y]); if(st.trail.length>4000)st.trail.splice(0,1500);
     const ke=0.5*P.mass*(st.vx*st.vx+st.vy*st.vy), pe=P.mass*P.gravity*st.y;
     hist.ke.push(ke); hist.pe.push(pe); hist.e.push(ke+pe); if(hist.ke.length>240){hist.ke.shift();hist.pe.shift();hist.e.shift();}
     if(Math.floor(st.t*10)!==Math.floor((st.t-dt)*10)) S.samples.push({t:+st.t.toFixed(2),x:+st.x.toFixed(2),y:+st.y.toFixed(2),vx:+st.vx.toFixed(2),vy:+st.vy.toFixed(2),KE:+ke.toFixed(1),PE:+pe.toFixed(1)});
     if(S.refreshSamples)S.refreshSamples();
   };
   S.draw=function(){ const {ctx,W,H}=S, C=themeColors(); ctx.clearRect(0,0,W,H);
-    const an=analytics(); const worldW=Math.max(an.range*1.15,20), worldH=Math.max(an.hmax*1.25,P.height+8,10);
+    const an=analytics();
+    let worldW,worldH;
+    if(an){ worldW=Math.max(Math.min(an.range*1.15,4e6),20); worldH=Math.max(Math.min(an.hmax*1.25,4e6),P.height+8,10); }
+    else { worldW=Math.max(80,(st.x+20)*1.15,P.challenge?st.target*1.15:0); worldH=Math.max(40,(st.y+10)*1.25,P.height+10); }
+    worldW=Math.max(worldW,Math.min(st.x*1.08+10,4e6));
+    worldH=Math.max(worldH,Math.min(st.y*1.15+6,4e6));
     const s=Math.min((W-70)/worldW,(H-64)/worldH); const ox=46, gy=H-38;
+    const rawStep=worldW/Math.max(3,Math.min(10,Math.floor((W-70)/52))), mag=Math.pow(10,Math.floor(Math.log10(Math.max(rawStep,1e-9))));
+    const gridStep=([1,2,5,10].find(m=>m*mag>=rawStep)||10)*mag;
     ctx.strokeStyle=C.line; ctx.lineWidth=1;
-    for(let gx=0;gx<worldW;gx+=10){ const x=ox+gx*s; ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x,gy-worldH*s);ctx.stroke(); ctx.fillStyle=C.ink3; ctx.font="9px IBM Plex Mono"; ctx.fillText(gx+"m",x-6,gy+14); }
+    for(let gx=0;gx<=worldW;gx+=gridStep){ const x=ox+gx*s; ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x,gy-worldH*s);ctx.stroke(); ctx.fillStyle=C.ink3; ctx.font="9px IBM Plex Mono";
+      ctx.fillText(gx>=1000?fmt(gx/1000,gx%1000?1:0)+"km":fmt(gx,gridStep<1?1:0)+"m",x-6,gy+14); }
     ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.strokeStyle=C.ink2; ctx.lineWidth=2; ctx.stroke();
-    ctx.fillStyle=C.ink3; ctx.font="10px IBM Plex Mono"; ctx.fillText("ground · y = 0",8,gy-6);
+    ctx.fillStyle=C.ink3; ctx.font="10px IBM Plex Mono"; ctx.fillText(deepSpace()?"deep space · g = 0 — straight line, never lands":"ground · y = 0",8,gy-6);
     const X=x=>ox+x*s, Y=y=>gy-y*s;
     if(P.challenge){ const tx=X(st.target); ctx.strokeStyle=C.bad; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(tx,gy); ctx.lineTo(tx,gy-30); ctx.stroke(); ctx.fillStyle=C.bad; ctx.beginPath(); ctx.moveTo(tx,gy-30); ctx.lineTo(tx+13,gy-25); ctx.lineTo(tx,gy-20); ctx.closePath(); ctx.fill(); ctx.fillText("TARGET "+fmt(st.target,0)+"m",tx-14,gy-36); }
     if(st.trail.length>1){ ctx.beginPath(); st.trail.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1]))); ctx.strokeStyle=C.ink3; ctx.lineWidth=1.4; ctx.stroke(); }
     const px=X(st.x), py=Y(st.y);
-    arrow(ctx,px,py,px+st.vx*s*0.55,py-st.vy*s*0.55,C.accent,2.4);
-    ctx.fillStyle=C.ink2; ctx.font="10px IBM Plex Mono"; ctx.fillText("v",px+st.vx*s*0.55+4,py-st.vy*s*0.55);
-    arrow(ctx,px+16,py,px+16,py+26,C.bad,2); ctx.fillText("g",px+20,py+30);
+    let avx=st.vx*s*0.55, avy=-st.vy*s*0.55; const alen=Math.hypot(avx,avy);
+    if(alen>72){ avx*=72/alen; avy*=72/alen; } else if(alen>0&&alen<16){ avx*=16/alen; avy*=16/alen; }
+    arrow(ctx,px,py,px+avx,py+avy,C.accent,2.4);
+    ctx.fillStyle=C.ink2; ctx.font="10px IBM Plex Mono"; ctx.fillText("v",px+avx+4,py+avy);
+    if(!deepSpace()){ arrow(ctx,px+16,py,px+16,py+26,C.bad,2); ctx.fillText("g",px+20,py+30); }
     ctx.beginPath(); ctx.arc(px,py,Math.max(4,P.mass*0.7),0,7); ctx.fillStyle=C.accent; ctx.fill();
     ctx.beginPath(); ctx.moveTo(ox,gy); ctx.lineTo(ox,Y(P.height)); ctx.strokeStyle=C.ink3; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
     const spd=Math.hypot(st.vx,st.vy), ke=0.5*P.mass*spd*spd, pe=P.mass*P.gravity*st.y;
-    S.setData([["Time",fmt(st.t,2),"s"],["x position",fmt(st.x,1),"m"],["Height y",fmt(st.y,1),"m"],["v horizontal",fmt(st.vx,2),"m/s"],["v vertical",fmt(st.vy,2),"m/s"],["Speed |v|",fmt(spd,2),"m/s"],["Max height",fmt(st.maxY,1),"m"],["Range (landed)",st.range==null?"—":fmt(st.range,1),"m"],["Kinetic energy",fmt(ke,0),"J"],["Potential energy",fmt(pe,0),"J"],["Total energy",fmt(ke+pe,0),"J"],["Analytic range*",fmt(an.range,1),"m"]]);
+    const anRange=!an?["∞ — never lands",""]:an.range>=10000?[fmt(an.range/1000,2),"km"]:[fmt(an.range,1),"m"];
+    S.setData([["Time",fmt(st.t,2),"s"],["x position",fmt(st.x,1),"m"],["Height y",fmt(st.y,1),"m"],["v horizontal",fmt(st.vx,2),"m/s"],["v vertical",fmt(st.vy,2),"m/s"],["Speed |v|",fmt(spd,2),"m/s"],["Max height",fmt(st.maxY,1),"m"],["Range (landed)",st.range==null?"—":fmt(st.range,1),"m"],["Kinetic energy",fmt(ke,0),"J"],["Potential energy",fmt(pe,0),"J"],["Total energy",fmt(ke+pe,0),"J"],["Analytic range*",anRange[0],anRange[1]]]);
     drawLineGraph(graph,[hist.ke,hist.pe,hist.e],["KE","PE","E total"],[C.accent,C.ink2,C.good]);
   };
   S.setRunning(true);
@@ -1276,14 +1303,15 @@ SIMS.gravity=function(S){
   S.addSlider("zoom",{label:"Zoom",min:0.3,max:2.5,step:0.1,val:1,fmt:v=>fmt(v,1)+"×"});
   S.addSelect("collision",{label:"Collision behaviour",val:"merge",options:[{value:"merge",label:"Merge (perfectly inelastic)"},{value:"bounce",label:"Bounce (elastic)"},{value:"none",label:"Pass through"}]});
   S.addSelect("dragmode",{label:"Pointer mode",val:"move",options:[{value:"move",label:"Drag bodies to move them"},{value:"launch",label:"Drag from a body to set its velocity"}]});
-  S.addButtons([{label:"Add body",fn:()=>addBody()},{label:"Clear all",fn:()=>{bodies=[];S.draw();}}]);
+  S.addButtons([{label:"Add body",fn:()=>addBody()},{label:"Clear all",fn:()=>{bodies=[];S.draw();refreshData();}}]);
   S.addPreset("Two-body orbit",()=>presetTwo());
   S.addPreset("Three-body chaos",()=>presetThree());
   S.addPreset("Random cluster",()=>presetCluster());
   S.addNote("Bodies attract with F = G·m₁m₂/r², integrated with semi-implicit Euler and small substeps. Units are arbitrary simulation units — the physics is Newton's law itself.");
   let bodies=[], selected=null, dragInfo=null;
   const COLS=["#e8a13a","#4f9dd8","#e56060","#3fbf7f","#b07fd4","#e07ba4","#7fb069","#d4c24f"];
-  function addBody(x,y,vx,vy,m){ const b={x:x!=null?x:(Math.random()-0.5)*260,y:y!=null?y:(Math.random()-0.5)*260,vx:vx||0,vy:vy||0,m:m||(10+Math.random()*30),r:4+Math.sqrt(m||20)*0.55,trail:[],col:COLS[bodies.length%COLS.length]}; bodies.push(b); return b; }
+  function addBody(x,y,vx,vy,m){ if(bodies.length>=60){ S.showMsg("Body limit reached (60) — clear some bodies first.",3500); return bodies[bodies.length-1]; }
+    const b={x:x!=null?x:(Math.random()-0.5)*260,y:y!=null?y:(Math.random()-0.5)*260,vx:vx||0,vy:vy||0,m:m||(10+Math.random()*30),r:4+Math.sqrt(m||20)*0.55,trail:[],col:COLS[bodies.length%COLS.length]}; bodies.push(b); if(S.draw)S.draw(); refreshData(); return b; }
   function presetTwo(){ bodies=[]; const M=addBody(0,0,0,0,900); M.r=13; const r=150, v=Math.sqrt(P.G*900/r); const s=addBody(r,0,0,v,20); S.draw(); }
   function presetThree(){ bodies=[]; const v=0.93240737*1.35, vx=0.86473146*1.35;
     [[-0.97000436,0.24308753],[0.97000436,-0.24308753],[0,0]].forEach((p,i)=>{ const b=addBody(p[0]*120,p[1]*120, i===0?vx:v, i===0? v : (i===1?v:-2*v), 300); b.r=8; }); bodies[2].vx=-2*vx; S.draw(); }
@@ -1300,10 +1328,12 @@ SIMS.gravity=function(S){
       } } }
     }
     bodies.forEach(b=>{ b.trail.push([b.x,b.y]); const cap=P.trail; while(b.trail.length>cap)b.trail.shift(); });
-    const sel=selected&&bodies.includes(selected)?selected:bodies[0];
+    refreshData();
+  };
+  function refreshData(){ const sel=selected&&bodies.includes(selected)?selected:bodies[0];
     if(sel){ accel(); const F=Math.hypot(sel.ax,sel.ay)*sel.m;
       S.setData([["Bodies",bodies.length,""],["Selected mass",fmt(sel.m,0),""],["Speed",fmt(Math.hypot(sel.vx,sel.vy),2),"u/s"],["Acceleration",fmt(Math.hypot(sel.ax,sel.ay),3),"u/s²"],["Net force on it",fmt(F,1),"units"],["Total bodies KE",fmt(bodies.reduce((t,b)=>t+0.5*b.m*(b.vx*b.vx+b.vy*b.vy),0),0),"units"]]); }
-  };
+    else S.setData([["Bodies","0",""]]); }
   function toWorld(e){ const r=S.cv.getBoundingClientRect(); return { x:(e.clientX-r.left-S.W/2)/P.zoom, y:(e.clientY-r.top-S.H/2)/P.zoom }; }
   function pick(w){ let best=null,bd=1e9; bodies.forEach(b=>{ const d=Math.hypot(b.x-w.x,b.y-w.y); if(d<Math.max(b.r+6,14)/P.zoom+6&&d<bd){bd=d;best=b;} }); return best; }
   S.cv.addEventListener("pointerdown",e=>{ const w=toWorld(e); const b=pick(w); if(b){ selected=b; dragInfo={body:b,start:w,origV:{x:b.vx,y:b.vy}}; S.cv.setPointerCapture(e.pointerId); } });
@@ -1584,14 +1614,16 @@ LEARN.particles={quick:"A sandbox, literally: hundreds of independent particles 
 function parseExpr(src){
   const toks=[]; let i=0; const s=src.replace(/\s+/g,"").toLowerCase().replace(/²/g,"^2").replace(/³/g,"^3");
   while(i<s.length){ const c=s[i];
-    if(/[0-9.]/.test(c)){ let n=""; while(i<s.length&&/[0-9.]/.test(s[i]))n+=s[i++]; toks.push({t:"num",v:parseFloat(n)}); }
+    if(/[0-9.]/.test(c)){ let n=""; while(i<s.length&&/[0-9.]/.test(s[i]))n+=s[i++];
+      if(!/^\d+(\.\d*)?$|^\.\d+$/.test(n))throw new Error("Bad number '"+n+"'");
+      toks.push({t:"num",v:parseFloat(n)}); }
     else if(/[a-z]/.test(c)){ let w=""; while(i<s.length&&/[a-z]/.test(s[i]))w+=s[i++]; toks.push({t:"id",v:w}); }
     else if("+-*/^(),".includes(c)){ toks.push({t:c}); i++; }
     else throw new Error("Unexpected character '"+c+"'");
   }
   let pos=0; const peek=()=>toks[pos], next=()=>toks[pos++];
   function parseE(){ let v=parseT(); while(peek()&&(peek().t==="+"||peek().t==="-")){ const op=next().t; const r=parseT(); v=op==="+"?v+r:v-r; } return v; }
-  function parseT(){ let v=parseF(); while(peek()&&(peek().t==="*"||peek().t==="/"||peek().t==="("||peek().t==="id"&&peek().v==="x"||peek().t==="num")){ if(peek().t==="*"){next(); v=v*parseF();} else if(peek().t==="/"){next(); v=v/parseF();} else v=v*parseF(); } return v; }
+  function parseT(){ let v=parseF(); while(peek()&&(peek().t==="*"||peek().t==="/"||peek().t==="("||peek().t==="id"||peek().t==="num")){ if(peek().t==="*"){next(); v=v*parseF();} else if(peek().t==="/"){next(); v=v/parseF();} else v=v*parseF(); } return v; }
   function parseF(){ let base=parseU(); if(peek()&&peek().t==="^"){ next(); const ex=parseF(); return Math.pow(base,ex); } return base; }
   function parseU(){ if(peek()&&peek().t==="-"){ next(); return -parseU(); } if(peek()&&peek().t==="+"){ next(); return parseU(); } return parseP(); }
   const FUNCS={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,sqrt:Math.sqrt,abs:Math.abs,exp:Math.exp,ln:Math.log,log:Math.log10};
@@ -1614,17 +1646,19 @@ SIMS.plotter=function(S){
   S.addText("f2",{label:"g(x) =",val:"x^2/8",hint:"Leave empty to hide."});
   S.addToggle("deriv",{label:"Show derivative f′(x)",val:true});
   S.addToggle("fill",{label:"Shade integral of f",val:false});
-  S.addButtons([{label:"Reset view",fn:()=>{view={cx:0,cy:0,scale:34};S.draw();}},{label:"Zoom in",fn:()=>{view.scale*=1.3;S.draw();}},{label:"Zoom out",fn:()=>{view.scale/=1.3;S.draw();}}]);
+  S.addButtons([{label:"Reset view",fn:()=>{view={cx:0,cy:0,scale:34};S.draw();}},{label:"Zoom in",fn:()=>{view.scale=clamp(view.scale*1.3,2,900);S.draw();}},{label:"Zoom out",fn:()=>{view.scale=clamp(view.scale/1.3,2,900);S.draw();}}]);
   S.addNote("Drag to pan · scroll to zoom · move the pointer to inspect values. Roots of f are found numerically on the visible domain.");
   let view={cx:0,cy:0,scale:34}, fns=[], errs=[], hover=null, drag=null;
-  function compile(){ fns=[]; errs=[]; ["f1","f2"].forEach(k=>{ const src=(P[k]||"").trim(); if(!src){fns.push(null);errs.push("");return;} try{ fns.push(parseExpr(src)); errs.push(""); }catch(e){ fns.push(null); errs.push(e.message); } }); }
+  function compile(){ fns=[]; errs=[]; ["f1","f2"].forEach(k=>{ const src=(P[k]||"").trim(); if(!src){fns.push(null);errs.push("");return;}
+    if(src.length>240){ fns.push(null); errs.push("Expression too long (max 240 characters)."); return; }
+    try{ fns.push(parseExpr(src)); errs.push(""); }catch(e){ fns.push(null); errs.push(e.message); } }); }
   S.onParam=()=>{ compile(); S.draw(); };
   compile();
   const X0=()=>S.W/2-view.cx*view.scale, Y0=()=>S.H/2+view.cy*view.scale;
   const wx=px=>(px-X0())/view.scale, wy=py=>(Y0()-py)/view.scale;
   S.cv.addEventListener("pointerdown",e=>{ drag={x:e.clientX,y:e.clientY}; S.cv.setPointerCapture(e.pointerId); });
   S.cv.addEventListener("pointermove",e=>{ const r=S.cv.getBoundingClientRect(); const px=e.clientX-r.left, py=e.clientY-r.top;
-    if(drag){ view.cx-=(e.clientX-drag.x)/view.scale; view.cy+=(e.clientY-drag.y)/view.scale; drag={x:e.clientX,y:e.clientY}; }
+    if(drag){ view.cx=clamp(view.cx-(e.clientX-drag.x)/view.scale,-1e6,1e6); view.cy=clamp(view.cy+(e.clientY-drag.y)/view.scale,-1e6,1e6); drag={x:e.clientX,y:e.clientY}; }
     hover={x:wx(px),px,py}; S.draw(); });
   S.cv.addEventListener("pointerup",()=>drag=null);
   S.cv.addEventListener("pointerleave",()=>{ hover=null; S.draw(); });
@@ -1633,7 +1667,7 @@ SIMS.plotter=function(S){
   function integral(f){ const a=wx(0),b=wx(S.W),n=240,h=(b-a)/n; let s=0; for(let i=0;i<=n;i++){ const v=f(a+i*h); if(isFinite(v)) s+=v*(i===0||i===n?1:i%2?4:2); } return s*h/3; }
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const x0=X0(),y0=Y0();
-    ctx.strokeStyle=C.line; ctx.lineWidth=1; const step=view.scale;
+    ctx.strokeStyle=C.line; ctx.lineWidth=1; let step=Math.max(view.scale,2); while(step<16)step*=5;
     for(let gx=x0%step;gx<W;gx+=step){ ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke(); }
     for(let gy=y0%step;gy<H;gy+=step){ ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke(); }
     ctx.strokeStyle=C.ink2; ctx.beginPath(); ctx.moveTo(0,y0); ctx.lineTo(W,y0); ctx.moveTo(x0,0); ctx.lineTo(x0,H); ctx.stroke();
@@ -1725,7 +1759,8 @@ SIMS["random-walk"]=function(S){
   S.resetFn();
   S.update=function(dt){ const per=Math.max(1,Math.round(S.speed*3));
     for(let s=0;s<per;s++){ steps++; walkers.forEach(w=>{ let a; if(P.mode==="diag")a=Math.floor(Math.random()*4)*Math.PI/2; else if(P.mode==="diag8")a=Math.floor(Math.random()*8)*Math.PI/4; else a=Math.random()*Math.PI*2;
-      w.x+=Math.cos(a)*P.step; w.y+=Math.sin(a)*P.step; const d=Math.hypot(w.x,w.y); if(d>w.max)w.max=d; if(s===per-1)w.path.push([w.x,w.y]); }); }
+      w.x+=Math.cos(a)*P.step; w.y+=Math.sin(a)*P.step; const d=Math.hypot(w.x,w.y); if(d>w.max)w.max=d;
+      if(s===per-1){ w.path.push([w.x,w.y]); if(w.path.length>1500)w.path.splice(0,600); } }); }
     const ds=walkers.map(w=>Math.hypot(w.x,w.y)); const avg=ds.reduce((a,b)=>a+b,0)/ds.length;
     const rms=Math.sqrt(ds.reduce((a,b)=>a+b*b,0)/ds.length);
     S.setData([["Steps taken",steps,""],["Walkers",walkers.length,""],["Average distance",fmt(avg,1),"px"],["RMS distance",fmt(rms,1),"px"],["√n prediction",fmt(P.step*Math.sqrt(steps),1),"px"],["Max distance (any)",fmt(Math.max(...walkers.map(w=>w.max)),1),"px"]]);
@@ -1734,7 +1769,9 @@ SIMS["random-walk"]=function(S){
     const cx=W/2, cy=H/2;
     ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(W,cy); ctx.moveTo(cx,0); ctx.lineTo(cx,H); ctx.stroke();
     [50,100,150].forEach(r=>{ ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.stroke(); });
-    walkers.forEach(w=>{ if(w.path.length>1){ ctx.beginPath(); w.path.forEach((p,i)=>i?ctx.lineTo(cx+p[0],cy+p[1]):ctx.moveTo(cx+p[0],cy+p[1])); ctx.strokeStyle=w.col; ctx.globalAlpha=0.75; ctx.lineWidth=1.3; ctx.stroke(); ctx.globalAlpha=1; }
+    walkers.forEach(w=>{ if(w.path.length>1){ const stride=Math.max(1,Math.floor(w.path.length/200));
+      ctx.beginPath(); for(let i=0;i<w.path.length;i+=stride){ const p=w.path[i]; i?ctx.lineTo(cx+p[0],cy+p[1]):ctx.moveTo(cx+p[0],cy+p[1]); } /* stride caps drawn points */
+      ctx.lineTo(cx+w.x,cy+w.y); ctx.strokeStyle=w.col; ctx.globalAlpha=0.75; ctx.lineWidth=1.3; ctx.stroke(); ctx.globalAlpha=1; }
       ctx.beginPath(); ctx.arc(cx+w.x,cy+w.y,3.4,0,7); ctx.fillStyle=w.col; ctx.fill(); });
     ctx.beginPath(); ctx.arc(cx,cy,3,0,7); ctx.fillStyle=C.ink; ctx.fill();
     ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("origin · rings every 50 px",10,16);
@@ -1756,24 +1793,36 @@ SIMS.fractals=function(S){
   S.addSlider("iter",{label:"Max iterations",min:40,max:600,step:20,val:160});
   S.addSlider("jre",{label:"Julia c — real part",min:-1,max:1,step:0.005,val:-0.7});
   S.addSlider("jim",{label:"Julia c — imaginary part",min:-1,max:1,step:0.005,val:0.27});
-  S.addButtons([{label:"Zoom in ×2",fn:()=>{view.s/=2;S.draw();}},{label:"Zoom out ×2",fn:()=>{view.s*=2;S.draw();}},{label:"Reset view",fn:()=>{view={cx:-0.6,cy:0,s:3.2};S.draw();}}]);
+  S.addButtons([{label:"Zoom in ×2",fn:()=>{view.s=clamp(view.s/2,1e-12,60);S.draw();}},{label:"Zoom out ×2",fn:()=>{view.s=clamp(view.s*2,1e-12,60);S.draw();}},{label:"Reset view",fn:()=>{view={cx:-0.6,cy:0,s:3.2};S.draw();}}]);
   S.addNote("Click the canvas to zoom into that point (Mandelbrot/Julia). Rendering is done pixel-by-pixel in your browser — higher iterations reveal more detail at the boundary.");
   let view={cx:-0.6,cy:0,s:3.2}, pts=[];
-  S.onParam=()=>{ pts=[]; S.draw(); };
+  let drawQueued=false;
+  S.onParam=()=>{ pts=[]; renderToken++;
+    if(drawQueued)return; drawQueued=true;
+    requestAnimationFrame(()=>{ drawQueued=false; S.draw(); }); };
   const off=document.createElement("canvas");
+  let renderToken=0;
+  onCleanup(()=>{ renderToken++; });
   function renderSet(){ const W=S.W,H=S.H; const rw=Math.min(W,620), rh=Math.round(rw*H/W); off.width=rw; off.height=rh;
     const octx=off.getContext("2d"); const img=octx.createImageData(rw,rh); const d=img.data; const maxI=P.iter;
     const C=themeColors(); const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&window.matchMedia("(prefers-color-scheme: dark)").matches);
-    for(let py=0;py<rh;py++)for(let px=0;px<rw;px++){ const x0=view.cx+(px/rw-0.5)*view.s, y0=view.cy+(py/rh-0.5)*view.s*H/W;
-      let x,y,cx,cy; if(P.mode==="mandelbrot"){ x=0;y=0;cx=x0;cy=y0; } else { x=x0;y=y0;cx=P.jre;cy=P.jim; }
-      let n=0; while(x*x+y*y<=4&&n<maxI){ const nx=x*x-y*y+cx; y=2*x*y+cy; x=nx; n++; }
-      const idx=(py*rw+px)*4;
-      if(n===maxI){ d[idx]=dark?8:245; d[idx+1]=dark?10:242; d[idx+2]=dark?14:235; }
-      else { const t=n/maxI; const rC=Math.floor(255*Math.pow(t,0.55)), gC=Math.floor(190*Math.pow(t,0.8)), bC=Math.floor(120*t);
-        d[idx]=dark?rC:255-rC*0.85; d[idx+1]=dark?gC*0.8:245-gC; d[idx+2]=dark?bC+30:235-bC; }
-      d[idx+3]=255; }
-    octx.putImageData(img,0,0);
-    S.ctx.imageSmoothingEnabled=true; S.ctx.clearRect(0,0,W,H); S.ctx.drawImage(off,0,0,W,H);
+    const token=++renderToken;
+    const rowsPerSlice=Math.max(3,Math.floor(2600000/Math.max(1,rw*maxI)));
+    let py=0;
+    const slice=()=>{ if(token!==renderToken)return;
+      const yEnd=Math.min(rh,py+rowsPerSlice);
+      for(;py<yEnd;py++)for(let px=0;px<rw;px++){ const x0=view.cx+(px/rw-0.5)*view.s, y0=view.cy+(py/rh-0.5)*view.s*H/W;
+        let x,y,cx,cy; if(P.mode==="mandelbrot"){ x=0;y=0;cx=x0;cy=y0; } else { x=x0;y=y0;cx=P.jre;cy=P.jim; }
+        let n=0; while(x*x+y*y<=4&&n<maxI){ const nx=x*x-y*y+cx; y=2*x*y+cy; x=nx; n++; }
+        const idx=(py*rw+px)*4;
+        if(n===maxI){ d[idx]=dark?8:245; d[idx+1]=dark?10:242; d[idx+2]=dark?14:235; }
+        else { const t=n/maxI; const rC=Math.floor(255*Math.pow(t,0.55)), gC=Math.floor(190*Math.pow(t,0.8)), bC=Math.floor(120*t);
+          d[idx]=dark?rC:255-rC*0.85; d[idx+1]=dark?gC*0.8:245-gC; d[idx+2]=dark?bC+30:235-bC; }
+        d[idx+3]=255; }
+      octx.putImageData(img,0,0);
+      S.ctx.imageSmoothingEnabled=true; S.ctx.clearRect(0,0,W,H); S.ctx.drawImage(off,0,0,W,H);
+      if(py<rh)requestAnimationFrame(slice); };
+    slice();
     S.setData([["Fractal",P.mode,""],["Centre",fmt(view.cx,4)+" + "+fmt(view.cy,4)+"i",""],["Width",view.s.toExponential(2),""],["Max iterations",P.iter,""],["Julia c",fmt(P.jre,3)+" + "+fmt(P.jim,3)+"i",""]]);
   }
   function renderPoints(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
@@ -1786,9 +1835,9 @@ SIMS.fractals=function(S){
       S.setData([["Method","Iterated function system",""],["Points",pts.length.toLocaleString(),""],["Transforms","4 affine maps, weighted 1/85/7/7%",""],["Dimension","≈ 2 (area-filling-ish)",""]]);
     }
   }
-  S.draw=function(){ if(P.mode==="mandelbrot"||P.mode==="julia")renderSet(); else renderPoints(); };
+  S.draw=function(){ if(P.mode==="mandelbrot"||P.mode==="julia")renderSet(); else { renderToken++; renderPoints(); } };
   S.cv.addEventListener("pointerdown",e=>{ if(P.mode!=="mandelbrot"&&P.mode!=="julia")return; const r=S.cv.getBoundingClientRect();
-    view.cx+=( (e.clientX-r.left)/S.W-0.5)*view.s; view.cy+=( (e.clientY-r.top)/S.H-0.5)*view.s*S.H/S.W; view.s/=2.2; S.draw(); });
+    view.cx+=( (e.clientX-r.left)/S.W-0.5)*view.s; view.cy+=( (e.clientY-r.top)/S.H-0.5)*view.s*S.H/S.W; view.s=clamp(view.s/2.2,1e-12,60); S.draw(); });
 };
 LEARN.fractals={quick:"Zoom into the Mandelbrot set forever: the boundary never simplifies. Fractals are shapes with fine structure at every scale, generated by embarrassingly simple rules — iterate z → z² + c and ask whether the orbit escapes.",
  deep:"For each pixel c, the Mandelbrot test iterates z₀ = 0, z → z² + c. If |z| ever exceeds 2 the orbit provably escapes to infinity; the pixel is coloured by how fast. Points that never escape form the set. The Julia set fixes c and varies the starting z instead — every point of the Mandelbrot boundary corresponds to a dramatic Julia set. The Sierpiński triangle and Barnsley fern use randomness: the chaos game and an iterated function system converge to the same drawing no matter where you start.",
@@ -1855,19 +1904,20 @@ SIMS.geoboard=function(S){
   const SCALE=34;
   function pickPt(w){ let best=-1,bd=0.45; pts.forEach((p,i)=>{ const q=pos(p); const d=Math.hypot(q.x-w.x,q.y-w.y); if(d<bd){bd=d;best=i;} }); return best; }
   function refreshData(){ const rows=[["Points",pts.length,""],["Segments",segs.length,""],["Circles",circles.length,""]];
-    pts.forEach((p,i)=>{ const q=pos(p); rows.push(["Point "+LABELS[i],fmt(q.x,1)+", "+fmt(q.y,1),""]); });
+    pts.forEach((p,i)=>{ const q=pos(p); rows.push(["Point "+LABELS[i%26]+(i>=26?Math.floor(i/26):""),fmt(q.x,1)+", "+fmt(q.y,1),""]); });
     segs.slice(0,4).forEach((s,i)=>{ const a=pos(pts[s[0]]),b=pos(pts[s[1]]); rows.push(["|"+LABELS[s[0]]+LABELS[s[1]]+"|",fmt(Math.hypot(b.x-a.x,b.y-a.y),2),"units"]); });
     circles.slice(0,3).forEach((c,i)=>{ const a=pos(pts[c[0]]),b=pos(pts[c[1]]); const r=Math.hypot(b.x-a.x,b.y-a.y); rows.push(["Circle "+(i+1)+" r",fmt(r,2),"units"],["Circumference",fmt(2*Math.PI*r,2),""],["Area",fmt(Math.PI*r*r,2),"sq units"]); });
     S.setData(rows.slice(0,12)); }
   S.cv.addEventListener("pointerdown",e=>{ const w=toWorld(e); const i=pickPt(w);
-    if(P.tool==="point"){ pushHist(); pts.push({x:snapV(w.x),y:snapV(w.y)}); }
+    if(P.tool==="point"){ if(pts.length>=80){ S.showMsg("Board is full (80 points max).",3500); return; } pushHist(); pts.push({x:snapV(w.x),y:snapV(w.y)}); }
     else if(P.tool==="move"&&i>=0&&!pts[i].mid){ drag=i; S.cv.setPointerCapture(e.pointerId); }
     else if(P.tool==="delete"&&i>=0){ pushHist(); pts.splice(i,1); segs=segs.filter(s=>s[0]!==i&&s[1]!==i).map(s=>s.map(v=>v>i?v-1:v)); circles=circles.filter(c=>c[0]!==i&&c[1]!==i).map(c=>c.map(v=>v>i?v-1:v)); pts.forEach(p=>{ if(p.mid)p.mid=p.mid.map(v=>v>i?v-1:v); }); }
     else if(["segment","circle","midpoint"].includes(P.tool)&&i>=0){ sel.push(i);
       if(sel.length===2){ pushHist();
         if(P.tool==="segment")segs.push([sel[0],sel[1]]);
         else if(P.tool==="circle")circles.push([sel[0],sel[1]]);
-        else { pts.push({mid:[sel[0],sel[1]]}); }
+        else if(pts.length<80) { pts.push({mid:[sel[0],sel[1]]}); }
+        else S.showMsg("Board is full (80 points max).",3500);
         sel=[]; } }
     S.draw(); refreshData(); });
   S.cv.addEventListener("pointermove",e=>{ if(drag===null||drag===undefined)return; const w=toWorld(e); pts[drag].x=snapV(w.x); pts[drag].y=snapV(w.y); S.draw(); refreshData(); });
@@ -1884,7 +1934,7 @@ SIMS.geoboard=function(S){
     segs.forEach(s=>{ const a=pos(pts[s[0]]),b=pos(pts[s[1]]); ctx.beginPath(); ctx.moveTo(X(a.x),Y(a.y)); ctx.lineTo(X(b.x),Y(b.y)); ctx.strokeStyle=C.ink2; ctx.lineWidth=2; ctx.stroke();
       const mx=(a.x+b.x)/2,my=(a.y+b.y)/2; ctx.fillStyle=C.ink3; ctx.font="10px IBM Plex Mono"; ctx.fillText(fmt(Math.hypot(b.x-a.x,b.y-a.y),2),X(mx)+5,Y(my)-5); });
     pts.forEach((p,i)=>{ const q=pos(p); ctx.beginPath(); ctx.arc(X(q.x),Y(q.y),p.mid?4:5.5,0,7); ctx.fillStyle=p.mid?C.good:C.accent; ctx.fill();
-      ctx.fillStyle=C.ink; ctx.font="bold 12px IBM Plex Mono"; ctx.fillText(LABELS[i]+" ("+fmt(q.x,1)+", "+fmt(q.y,1)+")",X(q.x)+9,Y(q.y)-8); });
+      ctx.fillStyle=C.ink; ctx.font="bold 12px IBM Plex Mono"; ctx.fillText(LABELS[i%26]+(i>=26?Math.floor(i/26):"")+" ("+fmt(q.x,1)+", "+fmt(q.y,1)+")",X(q.x)+9,Y(q.y)-8); });
     if(!pts.length){ ctx.fillStyle=C.ink3; ctx.font="13px IBM Plex Mono"; ctx.fillText("Choose “Add point” and click the board — or add the demo triangle.",16,24); }
   };
   demoTriangle();
@@ -2093,12 +2143,12 @@ const CODONS={}; ("UUU F UCU S UAU Y UGU C UUC F UCC S UAC Y UGC C UUA L UCA S U
 const AA_NAMES={A:"Ala (Alanine)",R:"Arg (Arginine)",N:"Asn (Asparagine)",D:"Asp (Aspartate)",C:"Cys (Cysteine)",Q:"Gln (Glutamine)",E:"Glu (Glutamate)",G:"Gly (Glycine)",H:"His (Histidine)",I:"Ile (Isoleucine)",L:"Leu (Leucine)",K:"Lys (Lysine)",M:"Met (Methionine) — START",F:"Phe (Phenylalanine)",P:"Pro (Proline)",S:"Ser (Serine)",T:"Thr (Threonine)",W:"Trp (Tryptophan)",Y:"Tyr (Tyrosine)",V:"Val (Valine)","*":"STOP"};
 SIMS.dna=function(S){
   const P=S.params;
-  S.addText("seq",{label:"DNA sequence (coding strand, 5′→3′)",val:"ATGGCTTACGACGGGTTATAA",hint:"Only A, T, C, G allowed. The helix above shows your sequence."});
+  S.addText("seq",{label:"DNA sequence (coding strand, 5′→3′)",val:"ATGGCTTACGACGGGTTATAA",hint:"Only A, T, C, G allowed. The helix above shows your sequence (trimmed to 3,000 bp)."});
   S.addButtons([{label:"Complement strand",fn:()=>showComplement()},{label:"Transcribe → mRNA",fn:()=>showTranscribe()},{label:"Translate mRNA → protein",fn:()=>showTranslate()}]);
   S.addButtons([{label:"Random sequence",fn:()=>{ let s="ATG"; const B="ATCG"; for(let i=0;i<30;i++)s+=B[Math.floor(Math.random()*4)]; s+="TAA"; S.setParam("seq",s); S.draw(); }}]);
   S.addNote("Transcription reads the <b>template</b> strand (the complement of the coding strand) and builds mRNA with U in place of T. Translation reads mRNA codons from the AUG start codon.");
   let phase=0, mode="helix", resultHTML="";
-  function validSeq(){ const s=(P.seq||"").toUpperCase().replace(/\s+/g,""); const bad=s.replace(/[ATCG]/g,""); return {s,bad}; }
+  function validSeq(){ const s=(P.seq||"").toUpperCase().replace(/\s+/g,"").slice(0,3000); const bad=s.replace(/[ATCG]/g,"").slice(0,24); return {s,bad}; }
   function complementOf(s){ const m={A:"T",T:"A",C:"G",G:"C"}; return s.split("").map(b=>m[b]).join(""); }
   function transcribe(){ const {s}=validSeq(); return complementOf(s).replace(/T/g,"U"); }
   function showComplement(){ const {s,bad}=validSeq(); if(bad){ result("Invalid characters: "+bad+" — only A, T, C, G are nucleotides."); return; }
@@ -2765,12 +2815,16 @@ LEARN.neural={quick:"A neural network is stacked arithmetic: each neuron multipl
 /* ================= top-tier expansion: shared helpers ================= */
 function labAxes(S,xmin,xmax,ymin,ymax,padL){
   const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
+  if(!isFinite(xmin)||!isFinite(xmax)||xmax<=xmin){ xmin=isFinite(xmin)?xmin:0; xmax=xmin+1; }
+  if(!isFinite(ymin)||!isFinite(ymax)||ymax<=ymin){ ymin=isFinite(ymin)?ymin:0; ymax=ymin+1; }
   const L=padL||44,R=16,T=18,B=34;
   const X=x=>L+(x-xmin)/(xmax-xmin)*(W-L-R), Y=y=>H-B-(y-ymin)/(ymax-ymin)*(H-T-B);
   ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.font="9.5px IBM Plex Mono"; ctx.fillStyle=C.ink3;
   const stepX=Math.pow(10,Math.floor(Math.log10((xmax-xmin)/6))), stepY=Math.pow(10,Math.floor(Math.log10((ymax-ymin)/5)));
-  for(let x=Math.ceil(xmin/stepX)*stepX;x<=xmax;x+=stepX){ ctx.beginPath();ctx.moveTo(X(x),T);ctx.lineTo(X(x),H-B);ctx.stroke(); ctx.fillText(fmt(x,stepX<1?1:0),X(x)-6,H-B+14); }
-  for(let y=Math.ceil(ymin/stepY)*stepY;y<=ymax;y+=stepY){ ctx.beginPath();ctx.moveTo(L,Y(y));ctx.lineTo(W-R,Y(y));ctx.stroke(); ctx.fillText(fmt(y,stepY<1?1:0),6,Y(y)+3); }
+  let guard=0;
+  for(let x=Math.ceil(xmin/stepX)*stepX;x<=xmax&&guard++<80;x+=stepX){ ctx.beginPath();ctx.moveTo(X(x),T);ctx.lineTo(X(x),H-B);ctx.stroke(); ctx.fillText(fmt(x,stepX<1?1:0),X(x)-6,H-B+14); }
+  guard=0;
+  for(let y=Math.ceil(ymin/stepY)*stepY;y<=ymax&&guard++<80;y+=stepY){ ctx.beginPath();ctx.moveTo(L,Y(y));ctx.lineTo(W-R,Y(y));ctx.stroke(); ctx.fillText(fmt(y,stepY<1?1:0),6,Y(y)+3); }
   ctx.strokeStyle=C.ink2; ctx.lineWidth=1.4;
   if(ymin<0&&ymax>0){ ctx.beginPath();ctx.moveTo(L,Y(0));ctx.lineTo(W-R,Y(0));ctx.stroke(); }
   if(xmin<0&&xmax>0){ ctx.beginPath();ctx.moveTo(X(0),T);ctx.lineTo(X(0),H-B);ctx.stroke(); }
@@ -2987,7 +3041,8 @@ SIMS.optics=function(S){ const P=S.params;
   S.transport=false;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const f=P.kind==="concave"?-P.f:P.f, di=1/(1/f-1/P.do), m=-di/P.do, hi=m*P.ho;
-    const cx=W*0.52, cy=H/2, sc=Math.min((W*0.44)/Math.max(P.do,Math.abs(di)||1,20),(H*0.4)/Math.max(P.ho,Math.abs(hi)||1,6));
+    const diC=isFinite(di)?clamp(di,-400,400):400, hiC=isFinite(hi)?clamp(hi,-80,80):80;
+    const cx=W*0.52, cy=H/2, sc=Math.min((W*0.44)/Math.max(P.do,Math.abs(diC),20),(H*0.4)/Math.max(P.ho,Math.abs(hiC),6));
     ctx.strokeStyle=C.ink3;ctx.beginPath();ctx.moveTo(10,cy);ctx.lineTo(W-10,cy);ctx.stroke();
     ctx.strokeStyle=C.ink2;ctx.lineWidth=2.4;
     if(P.kind==="mirror"){ ctx.beginPath();ctx.arc(cx+70,cy,76,Math.PI*0.72,Math.PI*1.28);ctx.stroke(); }
@@ -2996,7 +3051,7 @@ SIMS.optics=function(S){ const P=S.params;
       [[cy-74,-1],[cy+74,1]].forEach(p=>{ ctx.beginPath();ctx.moveTo(cx,p[0]);ctx.lineTo(cx-7*dir,p[0]-p[1]*11*dir);ctx.moveTo(cx,p[0]);ctx.lineTo(cx+7*dir,p[0]-p[1]*11*dir);ctx.stroke(); }); }
     const ox=cx-P.do*sc, oy=cy-P.ho*sc;
     arrow(ctx,ox,cy,ox,oy,C.accent,3); labLabel(ctx,"object",ox-16,cy+18,C.accent);
-    const imgX=P.kind==="mirror"?cx-di*sc:cx+di*sc, imgY=cy-hi*sc;
+    const imgX=P.kind==="mirror"?cx-diC*sc:cx+diC*sc, imgY=cy-hiC*sc;
     const real=di>0;
     ctx.lineWidth=1.6;
     curve(ctx,[[ox,oy],[cx,oy],[imgX,imgY]],C.good,1.6,real?null:[5,4]);
@@ -4252,7 +4307,7 @@ SIMS.galaxy=function(S){ const P=S.params;
     ps.forEach(p=>{ const vVisible=1.5/Math.sqrt(p.r+0.4), vDark=P.dark*0.85;
       const v=Math.sqrt(vVisible*vVisible+vDark*vDark);
       p.a+=dt*P.spin*v/Math.max(p.r,0.4)*0.55;
-      if(P.dark<0.25&&p.r>3.4)p.r+=dt*0.22; });
+      if(P.dark<0.25&&p.r>3.4&&p.r<14)p.r+=dt*0.22; });
     if(Math.floor(t*2)!==Math.floor((t-dt)*2))recordSample(S,{t:+t.toFixed(1),darkMatter:P.dark,meanRadius:+(ps.reduce((s,p)=>s+p.r,0)/ps.length).toFixed(2)});
   };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
@@ -4337,7 +4392,7 @@ SIMS.exoplanet=function(S){ const P=S.params;
       const x=W*0.08+ph*W*0.84,y=H-54+transit*clamp(depth*900,2,30);i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
     ctx.stroke(); labLabel(ctx,"transit light curve — dip when planet crosses the star",W*0.08,H-64,C.ink3);
     const hzIn=0.95*Math.sqrt(L),hzOut=1.67*Math.sqrt(L);
-    S.setData([["Orbital period",periodYr<1?fmt(periodYr*365.25,1)+" days":fmt(periodYr,2)+" years",""],
+    S.setData([["Orbital period",periodYr<1?fmt(periodYr*365.25,1)+" days":fmt(periodYr,2)+(Math.abs(periodYr-1)<0.005?" year":" years"),""],
       ["Equilibrium temp ≈",fmt(Teq,0),"K ("+fmt(Teq-273,0)+" °C)"],["Habitable zone",fmt(hzIn,2)+" – "+fmt(hzOut,2),"AU"],
       ["In habitable zone?",P.a>=hzIn&&P.a<=hzOut?"Yes (roughly)":"No",""],
       ["Transit depth",fmt(depth,4),"% of starlight"],["Star luminosity",fmt(L,3),"L☉"]]);
@@ -4451,7 +4506,8 @@ SIMS["binary-tree"]=function(S){ const P=S.params;
     {label:"Search value",fn:()=>search(parseInt(P.value))}]);
   let root=null,highlight=[],msg="Insert values — smaller goes left, larger goes right.";
   function node(v){return{v,l:null,r:null};}
-  function insert(v){ if(!root){root=node(v);} else { let cur=root;
+  function insert(v){ if(root&&stats(root).count>=127){ msg="Tree is full (127 nodes max) — clear it to start again."; S.draw(); return; }
+    if(!root){root=node(v);} else { let cur=root;
       while(true){ if(v===cur.v){msg=v+" already in tree.";break;}
         if(v<cur.v){ if(!cur.l){cur.l=node(v);break;} cur=cur.l; }
         else { if(!cur.r){cur.r=node(v);break;} cur=cur.r; } } }
@@ -4569,7 +4625,9 @@ SIMS.hashing=function(S){ const P=S.params;
     {label:"Clear table",fn:()=>{table=[];S.draw();}}]);
   let table=[],lastHash=null;
   function hash(s){ let h=5381; for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0; return h; }
-  function insert(key){ if(!key)return; const h=hash(key),b=h%Math.round(P.buckets);
+  function insert(key){ key=String(key).slice(0,40); if(!key)return;
+    if(table.length>=240&&!table.some(e=>e.key===key)){ S.showMsg("Table is full (240 keys max) — clear it to start again.",3500); return; }
+    const h=hash(key),b=h%Math.round(P.buckets);
     if(!table.some(e=>e.key===key))table.push({key,h});
     lastHash={key,h,b}; S.draw(); }
   ["gravity","photon","matrix","dna"].forEach(insert);
@@ -4607,13 +4665,13 @@ SIMS.encryption=function(S){ const P=S.params;
   S.addSlider("shift",{label:"Caesar shift / XOR key",min:1,max:25,step:1,val:3});
   S.addText("keyword",{label:"Vigenère keyword",val:"SANDBOX"});
   S.transport=false;
-  function encrypt(){ const text=(P.plain||"").toUpperCase();
+  function encrypt(){ const text=(P.plain||"").slice(0,2000).toUpperCase();
     if(P.cipher==="caesar")return text.replace(/[A-Z]/g,c=>String.fromCharCode(65+(c.charCodeAt(0)-65+P.shift)%26));
-    if(P.cipher==="vigenere"){ const key=(P.keyword||"KEY").toUpperCase().replace(/[^A-Z]/g,"")||"KEY";let i=0;
+    if(P.cipher==="vigenere"){ const key=(P.keyword||"KEY").slice(0,64).toUpperCase().replace(/[^A-Z]/g,"")||"KEY";let i=0;
       return text.replace(/[A-Z]/g,c=>{const k=key.charCodeAt(i++%key.length)-65;return String.fromCharCode(65+(c.charCodeAt(0)-65+k)%26);}); }
     return [...text].map(c=>((c.charCodeAt(0)^P.shift)).toString(16).padStart(2,"0")).join(" "); }
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const plain=(P.plain||"").toUpperCase(),cipher=encrypt();
+    const plain=(P.plain||"").slice(0,2000).toUpperCase(),cipher=encrypt();
     labLabel(ctx,"PLAINTEXT",16,34,C.ink3);
     ctx.font="600 17px IBM Plex Mono";ctx.fillStyle=C.ink;
     ctx.fillText(plain.slice(0,44),16,62);
