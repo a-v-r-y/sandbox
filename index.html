@@ -20,7 +20,7 @@
   --bg:#f3f1ea; --bg2:#ebe8de; --panel:#fdfcf8; --panel2:#f6f4ec;
   --ink:#191c20; --ink2:#4a4f57; --ink3:#7c828c;
   --line:#d8d3c4; --line2:#c6c1b0;
-  --accent:#d9480f; --accent-ink:#b23a08;
+  --accent:#d9480f; --accent-ink:#b23a08; --cmp-b:#1d5fb8; --cmp-b-ink:#174a8f;
   --grid:rgba(25,28,32,.07);
   --good:#1e7d4f; --warn:#b8860b; --bad:#c22f2f;
   --c-physics:#d9480f; --c-math:#1d5fb8; --c-geometry:#0e7c74; --c-chemistry:#5b8c1e;
@@ -36,7 +36,7 @@
     --bg:#0d1013; --bg2:#11151a; --panel:#151a20; --panel2:#1a212a;
     --ink:#e9e7de; --ink2:#a9adb5; --ink3:#767c86;
     --line:#262d36; --line2:#333d49;
-    --accent:#ff7a3c; --accent-ink:#ffa273;
+    --accent:#ff7a3c; --accent-ink:#ffa273; --cmp-b:#5b97e8; --cmp-b-ink:#9dbfec;
     --grid:rgba(233,231,222,.06);
     --good:#3fbf7f; --warn:#e0b73f; --bad:#e56060;
     --c-physics:#ff7a3c; --c-math:#5b97e8; --c-geometry:#2fbfb2; --c-chemistry:#93c94e;
@@ -47,7 +47,7 @@
 :root[data-theme="light"]{
   --bg:#f3f1ea; --bg2:#ebe8de; --panel:#fdfcf8; --panel2:#f6f4ec;
   --ink:#191c20; --ink2:#4a4f57; --ink3:#7c828c; --line:#d8d3c4; --line2:#c6c1b0;
-  --accent:#d9480f; --accent-ink:#b23a08; --grid:rgba(25,28,32,.07);
+  --accent:#d9480f; --accent-ink:#b23a08; --cmp-b:#1d5fb8; --cmp-b-ink:#174a8f; --grid:rgba(25,28,32,.07);
   --good:#1e7d4f; --warn:#b8860b; --bad:#c22f2f;
   --c-physics:#d9480f; --c-math:#1d5fb8; --c-geometry:#0e7c74; --c-chemistry:#5b8c1e;
   --c-biology:#1e7d4f; --c-astronomy:#3d4fa3; --c-cs:#a03d63;
@@ -56,7 +56,7 @@
 :root[data-theme="dark"]{
   --bg:#0d1013; --bg2:#11151a; --panel:#151a20; --panel2:#1a212a;
   --ink:#e9e7de; --ink2:#a9adb5; --ink3:#767c86; --line:#262d36; --line2:#333d49;
-  --accent:#ff7a3c; --accent-ink:#ffa273; --grid:rgba(233,231,222,.06);
+  --accent:#ff7a3c; --accent-ink:#ffa273; --cmp-b:#5b97e8; --cmp-b-ink:#9dbfec; --grid:rgba(233,231,222,.06);
   --good:#3fbf7f; --warn:#e0b73f; --bad:#e56060;
   --c-physics:#ff7a3c; --c-math:#5b97e8; --c-geometry:#2fbfb2; --c-chemistry:#93c94e;
   --c-biology:#3fbf7f; --c-astronomy:#8494e0; --c-cs:#e07ba4;
@@ -183,7 +183,7 @@ select.sel{background:var(--panel);border:1px solid var(--line2);border-radius:8
 .side h3{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);margin-bottom:12px;font-weight:600}
 .ctl{margin-bottom:13px}
 .ctl label{display:flex;justify-content:space-between;font-size:13px;font-weight:500;margin-bottom:4px}
-.ctl label output{font-family:var(--mono);font-size:12.5px;color:var(--accent-ink);font-weight:600}
+.ctl label output{font-family:var(--mono);font-size:12.5px;color:var(--accent-ink);font-weight:600;font-variant-numeric:tabular-nums}
 .ctl input[type=range]{width:100%;accent-color:var(--accent);height:26px}
 .ctl input[type=number],.ctl input[type=text],.ctl select{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:8px 9px;font-size:14px}
 .ctl .hint{font-size:11.5px;color:var(--ink3);margin-top:2px}
@@ -194,7 +194,7 @@ select.sel{background:var(--panel);border:1px solid var(--line2);border-radius:8
 .data-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .datum{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .datum .k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink3);text-transform:uppercase}
-.datum .v{font-family:var(--mono);font-size:16px;font-weight:600;margin-top:1px}
+.datum .v{font-family:var(--mono);font-size:16px;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums;line-height:1.3;min-height:2.6em;overflow-wrap:anywhere}
 .datum .v small{font-size:11px;color:var(--ink3);font-weight:400}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:26px 0 0;flex-wrap:wrap}
 .tabs button{border:0;background:transparent;padding:10px 14px;font-size:14px;font-weight:600;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -263,7 +263,7 @@ footer.site a:hover{color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
 
 /* top-tier polish */
-:root[data-theme="contrast"]{--bg:#ffffff;--bg2:#f2f2f2;--panel:#ffffff;--panel2:#eeeeee;--ink:#000000;--ink2:#1a1a1a;--ink3:#333333;--line:#555555;--line2:#222222;--accent:#b32d00;--accent-ink:#8f2400;--grid:rgba(0,0,0,.14);--good:#005c2e;--warn:#7a5200;--bad:#a30000}
+:root[data-theme="contrast"]{--bg:#ffffff;--bg2:#f2f2f2;--panel:#ffffff;--panel2:#eeeeee;--ink:#000000;--ink2:#1a1a1a;--ink3:#333333;--line:#555555;--line2:#222222;--accent:#b32d00;--accent-ink:#8f2400;--cmp-b:#003fa3;--cmp-b-ink:#00307d;--grid:rgba(0,0,0,.14);--good:#005c2e;--warn:#7a5200;--bad:#a30000}
 [hidden]{display:none!important}
 .skip-link{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;background:var(--ink);color:var(--bg);z-index:300}
 .skip-link:focus{position:fixed;width:auto;height:auto;margin:0;padding:10px 16px;clip-path:none;left:0;top:0}
@@ -286,6 +286,35 @@ footer.site a:hover{color:var(--ink)}
 .help-list{color:var(--ink2);font-size:14.5px}
 .help-list kbd{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 7px;font-size:12.5px;color:var(--ink)}
 @media (prefers-reduced-motion: reduce){.exp-card,.cat-card{transition:none}.skel-bar{animation:none}}
+
+/* ---------- compare mode ---------- */
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cmp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-top:12px;box-shadow:var(--shadow)}
+.cmp-bar .cmp-title{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.cmp-bar .sp{flex:1}
+.cmp-presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cmp-hint{flex-basis:100%;font-size:12.5px;color:var(--ink3);margin:0}
+.cmp-transport{margin-top:12px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.cmp-transport .transport{border-top:0}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-top:14px}
+.cmp-side{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;padding:12px;box-shadow:var(--shadow);min-width:0}
+.cmp-side.side-b{border-top-color:var(--cmp-b);--accent:var(--cmp-b);--accent-ink:var(--cmp-b-ink)}
+.cmp-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;flex-wrap:wrap}
+.cmp-chip{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.1em;color:#fff;background:var(--accent);border-radius:6px;padding:4px 9px;flex:none}
+.side-b .cmp-chip{background:var(--cmp-b)}
+.cmp-name{flex:1;min-width:110px;background:transparent;border:1px solid transparent;border-radius:7px;padding:6px 8px;font-size:16px;font-weight:700;color:var(--ink)}
+.cmp-name:hover,.cmp-name:focus{border-color:var(--line2);background:var(--panel2)}
+.cmp-head .diff{flex:none}
+.cmp-side .stage-wrap{box-shadow:none}
+.cmp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px;margin-top:12px;align-items:start}
+.cmp-cols .side{box-shadow:none}
+.cmp-delta{margin-top:14px}
+.cmp-delta .data-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.datum.delta .v{color:var(--cmp-b-ink)}
+.datum.delta .v .ratio{color:var(--ink3);font-size:12px;font-weight:400}
+.cmp-fs:fullscreen{background:var(--bg);overflow:auto;padding:14px}
+@media (max-width:900px){ .cmp-grid{grid-template-columns:1fr} }
+@media print{ .cmp-grid{grid-template-columns:1fr} .cmp-bar,.cmp-transport{display:none} }
 @media (max-width:700px){#qualitySel{display:none}}
 @media (max-width:640px){#installBtn{display:none}}
 @media (max-width:480px){#randomBtnTop,#helpBtn{display:none}.top-in{gap:8px;padding:0 12px}.logo{font-size:15px}}
@@ -396,9 +425,12 @@ function fitCanvas(cv,hCss){ const w=cv.clientWidth||cv.parentElement.clientWidt
 function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 let _themeCache=null,_themeKey="";
 function themeColors(){ const key=(document.documentElement.dataset.theme||"")+"|"+(window.matchMedia("(prefers-color-scheme: dark)").matches?"d":"l");
-  if(_themeCache&&key===_themeKey)return _themeCache; _themeKey=key;
-  _themeCache={ ink:cssVar("--ink"), ink2:cssVar("--ink2"), ink3:cssVar("--ink3"), line:cssVar("--line"), panel:cssVar("--panel"), panel2:cssVar("--panel2"), accent:cssVar("--accent"), good:cssVar("--good"), bad:cssVar("--bad"), warn:cssVar("--warn") };
+  if(!_themeCache||key!==_themeKey){ _themeKey=key;
+    _themeCache={ ink:cssVar("--ink"), ink2:cssVar("--ink2"), ink3:cssVar("--ink3"), line:cssVar("--line"), panel:cssVar("--panel"), panel2:cssVar("--panel2"), accent:cssVar("--accent"), cmpB:cssVar("--cmp-b")||"#1d5fb8", good:cssVar("--good"), bad:cssVar("--bad"), warn:cssVar("--warn") }; }
+  /* compare mode: Setup B draws in its own colour (set synchronously around B's draw) */
+  if(window.__accentOverride) return Object.assign({},_themeCache,{accent:window.__accentOverride});
   return _themeCache; }
+function seededRandom(seed){ let a=(seed>>>0)||1; return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
 /* ================= categories & registry ================= */
 const CATS={
@@ -598,11 +630,11 @@ function expCard(e){
   body.querySelector(".save-btn").addEventListener("click",ev=>{ saveExperiment(e.id,{}); ev.target.textContent="★ Saved"; toast("Saved “"+e.t+"” to My Experiments (this session)."); });
   return card;
 }
-function saveExperiment(id,params){
+function saveExperiment(id,params,compare){
   const ex=EXP[id]; if(!ex) return;
   const found=Session.saved.find(s=>s.id===id);
-  const rec={id, params:params||{}, when:new Date()};
-  if(found){ found.params=rec.params; found.when=rec.when; } else Session.saved.push(rec);
+  const rec={id, params:params||{}, compare:compare||null, when:new Date()};
+  if(found){ found.params=rec.params; found.compare=rec.compare; found.when=rec.when; } else Session.saved.push(rec);
   checkAchievements();
 }
 
@@ -615,6 +647,7 @@ function nav(route){ $$("[data-nav]").forEach(a=>a.classList.toggle("on",a.datas
 function route(){
   routeToken++;
   runCleanups();
+  window.__SANDBOX_COMPARE=false;
   const raw=(location.hash||"#/").slice(2);
   const [path,qs]=raw.split("?");
   const q=Object.fromEntries(new URLSearchParams(qs||""));
@@ -757,10 +790,10 @@ function viewChallenges(){
   </section></div>`;
 }
 function viewSaved(){
-  const rows=Session.saved.map(s=>{ const e=EXP[s.id]; return `<div class="chal"><div><h4>${esc(e.t)}</h4><p>${CATS[e.cat].name} · saved ${s.when.toLocaleTimeString()} · ${Object.keys(s.params).length} parameters stored</p></div>
+  const rows=Session.saved.map(s=>{ const e=EXP[s.id]; const code=encodeShareCode(s.id,s.params,s.compare); return `<div class="chal"><div><h4>${esc(e.t)}${s.compare?" — compare mode":""}</h4><p>${CATS[e.cat].name} · saved ${s.when.toLocaleTimeString()} · ${Object.keys(s.params).length} parameters stored${s.compare?" · both setups (A + B)":""}</p></div>
    <button class="btn small" data-dl="${s.id}" type="button">Download JSON</button>
    <button class="btn small" data-code="${s.id}" type="button">Copy share code</button>
-   <a class="btn small primary" href="#/exp/${s.id}">Open</a>
+   <a class="btn small primary" href="#/exp/${s.id}?c=${encodeURIComponent(code)}">Open</a>
    <button class="btn small ghost" data-del="${s.id}" type="button" aria-label="Remove">✕</button></div>`; }).join("");
   app.innerHTML=`<div class="wrap"><section class="block" style="padding-top:30px">
   <div class="sec-head"><h2>My Experiments</h2><div class="rule"></div></div>
@@ -772,8 +805,8 @@ function viewSaved(){
    <p class="hint" style="font-size:12.5px;color:var(--ink3);margin-top:10px">Saved experiments live in this tab's memory so SANDBOX works with no account and stores nothing on your device. Use Download JSON or a share code to keep a configuration permanently.</p>
   </div></section></div>`;
   $$("[data-del]").forEach(b=>b.addEventListener("click",()=>{ Session.saved=Session.saved.filter(s=>s.id!==b.dataset.del); viewSaved(); toast("Removed from My Experiments."); }));
-  $$("[data-dl]").forEach(b=>b.addEventListener("click",()=>{ const s=Session.saved.find(x=>x.id===b.dataset.dl); download("sandbox-"+s.id+".json",JSON.stringify({experiment:s.id,savedAt:s.when.toISOString(),parameters:s.params},null,2),"application/json"); }));
-  $$("[data-code]").forEach(b=>b.addEventListener("click",()=>{ const s=Session.saved.find(x=>x.id===b.dataset.code); copyShareCode(s.id,s.params); }));
+  $$("[data-dl]").forEach(b=>b.addEventListener("click",()=>{ const s=Session.saved.find(x=>x.id===b.dataset.dl); download("sandbox-"+s.id+".json",JSON.stringify({experiment:s.id,savedAt:s.when.toISOString(),parameters:s.params,compare:s.compare||null},null,2),"application/json"); }));
+  $$("[data-code]").forEach(b=>b.addEventListener("click",()=>{ const s=Session.saved.find(x=>x.id===b.dataset.code); copyShareCode(s.id,s.params,s.compare); }));
   const imp=()=>{ const code=$("#importCode").value.trim(); const dec=decodeShareCode(code); if(!dec){ toast("That code doesn't look valid. Check it and try again."); return; } location.hash="#/exp/"+dec.id+"?c="+encodeURIComponent(code); };
   $("#importBtn").addEventListener("click",imp);
   $("#importCode").addEventListener("keydown",e=>{ if(e.key==="Enter") imp(); });
@@ -791,6 +824,7 @@ function viewAbout(){
     <li><b>Run a lab</b> — open any experiment, press Play, and drag its sliders while it runs.</li>
     <li><b>Learn mode</b> — every lab has a Learn tab with the concept, equations, worked reasoning and common mistakes.</li>
     <li><b>Notebook</b> — record a question, hypothesis, observation and conclusion, then export them as Markdown.</li>
+    <li><b>Compare mode</b> — press <b>⇋ Compare</b> in any lab to run two setups side by side in sync (Earth vs Moon, drag vs vacuum…), with difference readouts and a ghost overlay in trajectory labs. Share codes and URLs carry both setups.</li>
     <li><b>Save &amp; share</b> — save a tuned configuration, download it as JSON, or copy a share code a friend can import to recreate your exact setup.</li>
     <li><b>Shortcuts</b> — Ctrl+K search, R random experiment, Space play/pause, S step, F fullscreen, Ctrl+Z undo parameter changes inside a lab. Press ? anywhere for the full list.</li>
     <li><b>Achievements</b> — local, session-only milestones for exploring across categories; see My Experiments.</li>
@@ -815,11 +849,17 @@ function view404(){
 }
 
 /* ================= share codes ================= */
-function encodeShareCode(id,params){ try{ return btoa(unescape(encodeURIComponent(JSON.stringify({v:1,id,p:params||{}})))); }catch(e){ return ""; } }
+function encodeShareCode(id,params,compare){ try{ const o={v:1,id,p:params||{}};
+    if(compare&&compare.b) o.cmp={b:compare.b,overlay:!!compare.overlay,names:Array.isArray(compare.names)?compare.names.slice(0,2).map(n=>String(n).slice(0,40)):undefined};
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }catch(e){ return ""; } }
 function decodeShareCode(code){ try{ code=String(code||"").trim(); if(!code||code.length>20000)return null;
-  const o=JSON.parse(decodeURIComponent(escape(atob(code)))); if(o&&EXP[o.id]) return {id:o.id,params:(o.p&&typeof o.p==="object")?o.p:{}}; }catch(e){} return null; }
-function copyShareCode(id,params){
-  const code=encodeShareCode(id,params);
+  const o=JSON.parse(decodeURIComponent(escape(atob(code))));
+  if(o&&EXP[o.id]){ let compare=null;
+    if(o.cmp&&typeof o.cmp==="object"&&o.cmp.b&&typeof o.cmp.b==="object"&&!Array.isArray(o.cmp.b))
+      compare={b:o.cmp.b,overlay:!!o.cmp.overlay,names:Array.isArray(o.cmp.names)?o.cmp.names.slice(0,2).map(n=>String(n).slice(0,40)):null};
+    return {id:o.id,params:(o.p&&typeof o.p==="object"&&!Array.isArray(o.p))?o.p:{},compare}; } }catch(e){} return null; }
+function copyShareCode(id,params,compare){
+  const code=encodeShareCode(id,params,compare);
   let m=$("#codeModal");
   if(!m){ m=mkEl("div","overlay"); m.id="codeModal"; m.setAttribute("role","dialog"); m.setAttribute("aria-label","Share code");
     m.innerHTML=`<div class="modal" style="padding:20px"><h3 style="margin-bottom:8px">Share this experiment</h3>
@@ -842,43 +882,160 @@ function randomExperiment(){ const e=EXPS[Math.floor(Math.random()*EXPS.length)]
 /* ================= experiment page framework ================= */
 const LEARN={}; const SIMS={};
 let currentLab=null;
-function viewExperiment(exp,q){
+/* Labs where both setups share one canvas scale, so B can be ghosted into A's
+   canvas honestly. Auto-scaling labs (projectile, free-fall) implement a
+   drawGhost hook that re-plots B's path on A's scale instead. */
+const OVERLAY_LABS=new Set(["projectile","pendulum","spring","collision","gravity","waves","free-fall","orbits","random-walk","parametric","circular-motion","magnetic-field","fluids","diffusion","galaxy","trig-explorer"]);
+/* One-tap classic comparisons: partial parameter sets applied to A and B.
+   Other parameters stay as they are, so the comparison isolates one variable. */
+const COMPARE_PRESETS={
+  projectile:[
+    {label:"Earth vs Moon",names:["Earth","Moon"],a:{gravity:9.81,drag:0},b:{gravity:1.62,drag:0}},
+    {label:"Vacuum vs Drag",names:["Vacuum","Drag"],a:{drag:0},b:{drag:0.01}},
+    {label:"30° vs 60°",names:["30°","60°"],a:{angle:30},b:{angle:60}}],
+  pendulum:[
+    {label:"Short vs Long",names:["Short (0.6 m)","Long (2.4 m)"],a:{mode:"simple",L1:0.6,a1:30,damping:0},b:{mode:"simple",L1:2.4,a1:30,damping:0}},
+    {label:"Earth vs Moon",names:["Earth","Moon"],a:{gravity:9.81},b:{gravity:1.62}}],
+  spring:[
+    {label:"Soft vs Stiff",names:["Soft (k=15)","Stiff (k=120)"],a:{k:15},b:{k:120}},
+    {label:"Light vs Heavy",names:["Light (0.5 kg)","Heavy (6 kg)"],a:{mass:0.5},b:{mass:6}}],
+  collision:[{label:"Elastic vs Sticky",names:["Elastic (e=1)","Sticky (e=0)"],a:{mode:"elastic",e:1},b:{mode:"perfect",e:0}}],
+  waves:[{label:"Low vs High frequency",names:["0.5 Hz","2.5 Hz"],a:{mode:"single",freq:0.5},b:{mode:"single",freq:2.5}}],
+  gravity:[{label:"Weak vs Strong G",names:["Weak G","Strong G"],a:{G:60},b:{G:240}}],
+  particles:[{label:"Earth vs Moon gravity",names:["Earth gravity","Moon gravity"],a:{gravity:240},b:{gravity:40}}],
+  "free-fall":[
+    {label:"Earth vs Moon",names:["Earth","Moon"],a:{g:9.81,dragk:0},b:{g:1.62,dragk:0}},
+    {label:"Vacuum vs Drag",names:["Vacuum","Drag"],a:{dragk:0},b:{dragk:0.8}}],
+  friction:[{label:"Ice vs Rubber",names:["Ice","Rubber"],a:{mus:0.05,muk:0.03,angle:20},b:{mus:0.9,muk:0.7,angle:20}}],
+  ph:[
+    {label:"Acid vs Base",names:["Strong acid","Strong base"],a:{mode:"direct",expo:-1},b:{mode:"direct",expo:-13}},
+    {label:"Strong vs Weak acid",names:["Strong acid 0.1 M","Weak acid 0.1 M"],a:{mode:"direct",expo:-1},b:{mode:"weakacid",conc:0.1,pk:4.76}}],
+  "gas-laws":[
+    {label:"Cold vs Hot",names:["Cold (200 K)","Hot (500 K)"],a:{T:200},b:{T:500}},
+    {label:"Compressed vs Expanded",names:["Compressed (10 L)","Expanded (50 L)"],a:{V:10},b:{V:50}}],
+  epidemic:[{label:"Low vs High transmission",names:["Low β (R₀≈1)","High β (R₀≈5)"],a:{beta:0.12},b:{beta:0.6}}],
+  optics:[{label:"Convex vs Concave",names:["Convex lens","Concave lens"],a:{kind:"convex",f:10,do:30},b:{kind:"concave",f:10,do:30}}],
+  orbits:[{label:"Circular vs Escape",names:["Circular orbit","Escape"],a:{mode:"orbit",vfac:1},b:{mode:"orbit",vfac:1.45}}],
+  sorting:[{label:"Bubble vs Quick",names:["Bubble sort","Quick sort"],a:{algo:"bubble",n:60},b:{algo:"quick",n:60}}],
+  pathfinding:[{label:"A* vs BFS",names:["A*","BFS"],a:{algo:"astar"},b:{algo:"bfs"}}],
+  searching:[{label:"Linear vs Binary",names:["Linear search","Binary search"],a:{algo:"linear",n:60},b:{algo:"binary",n:60}}],
+  diffusion:[{label:"Cold vs Hot",names:["Cold","Hot"],a:{temp:0.4},b:{temp:2.8}}],
+  reaction:[
+    {label:"No catalyst vs Catalyst",names:["No catalyst","Catalyst"],a:{catalyst:false,temp:500},b:{catalyst:true,temp:500}},
+    {label:"Cold vs Hot",names:["Cold (300 K)","Hot (1000 K)"],a:{temp:300},b:{temp:1000}}],
+  galaxy:[{label:"Dark matter vs None",names:["With dark matter","No dark matter"],a:{dark:1},b:{dark:0}}],
+  cell:[{label:"Animal vs Plant",names:["Animal cell","Plant cell"],a:{type:"animal"},b:{type:"plant"}}],
+  punnett:[{label:"Aa×Aa vs Aa×aa",names:["Aa × Aa","Aa × aa (test cross)"],a:{mode:"mono",p1:"Aa",p2:"Aa"},b:{mode:"mono",p1:"Aa",p2:"aa"}}],
+  heart:[{label:"Rest vs Exercise",names:["Rest","Exercise"],a:{bpm:72,stroke:70},b:{bpm:150,stroke:110}}],
+  respiratory:[{label:"Slow & deep vs Fast & shallow",names:["Slow & deep","Fast & shallow"],a:{rate:8,tidal:900},b:{rate:30,tidal:250}}]
+};
+const compareMemory={}; /* last B setup per lab, so toggling compare off/on restores it */
+function parseReadout(v){
+  if(typeof v==="number") return isFinite(v)?v:null;
+  const t=String(v==null?"":v).replace(/,/g,"").replace(/−/g,"-").trim();
+  const m=t.match(/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i);
+  if(!m) return null;
+  const n=parseFloat(m[0]); return isFinite(n)?n:null;
+}
+const UNIT_SCALE={"km":1000,"m":1,"cm":0.01,"mm":0.001,"km/s":1000,"m/s":1,"L":1,"mL":0.001,"kPa":1,"bar":100,"atm":101.325,"J":1,"kJ":1000,"s":1,"ms":0.001,"min":60,"h":3600,"kg":1,"g":0.001};
+function computeDeltas(aData,bData){
+  const bMap={};
+  (bData||[]).forEach(p=>{ if(!(p[0] in bMap)) bMap[p[0]]=p; });
+  const out=[];
+  (aData||[]).forEach(p=>{
+    const q=bMap[p[0]]; if(!q) return;
+    const av=parseReadout(p[1]), bv=parseReadout(q[1]);
+    if(av==null||bv==null) return;
+    const au=p[2]||"", bu=q[2]||"";
+    let delta, unit=au;
+    if(au===bu) delta=bv-av;
+    else if(UNIT_SCALE[au]!=null&&UNIT_SCALE[bu]!=null) delta=(bv*UNIT_SCALE[bu]-av*UNIT_SCALE[au])/UNIT_SCALE[au];
+    else return; /* different, unconvertible units — do not invent a delta */
+    const ratio=(av!==0&&Math.sign(av)===Math.sign(bv)&&!/^(ph|poh)$/i.test(p[0].trim()))?bv*(UNIT_SCALE[bu]||1)/(av*(UNIT_SCALE[au]||1)):null; /* no ratio for log scales like pH */
+    out.push({label:p[0],delta,unit,ratio});
+  });
+  return out.slice(0,12);
+}
+function viewExperiment(exp,q,opts){
   Session.visited.add(exp.id); checkAchievements();
-  let sharedParams=null;
-  if(q.c){ const d=decodeShareCode(q.c); if(d&&d.id===exp.id) sharedParams=d.params; }
+  let shared=null;
+  if(!opts&&q.c){ const d=decodeShareCode(q.c); if(d&&d.id===exp.id) shared=d; }
   const chal=q.challenge?CHALLENGES.find(c=>c.id===q.challenge):null;
-  document.title="SANDBOX — "+exp.t;
-  app.innerHTML=`<div class="wrap">
-   <div class="exp-top">
-     <a class="btn small ghost" href="#/explore">← Back</a>
-     <div><h1>${esc(exp.t)}</h1><div class="meta-row" style="margin-top:3px"><span class="chip cat" style="background:var(${CATVAR[exp.cat]})">${CATS[exp.cat].name}</span><span class="diff">${exp.diff}</span></div></div>
-     <div class="sp"></div>
-     <button class="btn small" id="expSave" type="button">☆ Save</button>
-     <button class="btn small" id="expShare" type="button">Copy share code</button>
-     <button class="btn small" id="expFs" type="button">⛶ Fullscreen</button>
-   </div>
-   ${chal?`<div class="trythis"><b>CHALLENGE — ${esc(chal.title)}</b><p style="margin:4px 0 0;color:var(--ink2)">${esc(chal.desc)}</p></div>`:""}
-   <div class="exp-layout">
-     <aside class="side ctl-col"><h3>Variables</h3><div class="preset-row" id="presetRow"></div><div id="ctlBody"></div></aside>
-     <div class="stage-col">
-       <div class="stage-wrap" id="stageWrap">
-         <div class="stage" id="stage"><canvas id="simCanvas" role="img" aria-label="${esc(exp.t)} simulation canvas. Use the variable controls to change the experiment; live values are listed in the Live data panel."></canvas><div class="badge">${esc(exp.t)}</div><div class="msg" id="stageMsg" role="status"></div></div>
-         <div class="transport" id="transport">
-           <button class="tbtn" id="tPlay" type="button" aria-label="Play or pause">▶ Play</button>
+  const compare=opts?!!opts.compare:!!(shared&&shared.compare)||q.compare==="1";
+  const mem=compareMemory[exp.id]||{};
+  const aInitial=(opts&&opts.aParams)||(shared&&shared.params)||{};
+  const bInitial=(opts&&opts.bParams)||(shared&&shared.compare&&shared.compare.b)||mem.b||aInitial;
+  const names=[String((opts&&opts.names&&opts.names[0])||(shared&&shared.compare&&shared.compare.names&&shared.compare.names[0])||mem.names&&mem.names[0]||"Setup A").slice(0,40),
+               String((opts&&opts.names&&opts.names[1])||(shared&&shared.compare&&shared.compare.names&&shared.compare.names[1])||mem.names&&mem.names[1]||"Setup B").slice(0,40)];
+  const overlayOK=OVERLAY_LABS.has(exp.id);
+  let overlay=overlayOK&&!!((opts&&opts.overlay)||(shared&&shared.compare&&shared.compare.overlay)||mem.overlay);
+  window.__SANDBOX_COMPARE=compare;
+  document.title="SANDBOX — "+exp.t+(compare?" (compare)":"");
+  const transportHTML=`
+           <button class="tbtn" id="tPlay" type="button" aria-label="Play or pause${compare?" both setups":""}">▶ Play</button>
            <button class="tbtn" id="tStep" type="button">Step ▸</button>
            <button class="tbtn" id="tReset" type="button">↺ Reset</button>
            <button class="tbtn" id="tUndo" type="button" aria-label="Undo parameter change">↶ Undo</button>
            <button class="tbtn" id="tRedo" type="button" aria-label="Redo parameter change">↷ Redo</button>
            <span class="lab" id="tSpeedLab">SPEED</span>
            <select id="tSpeed" aria-label="Simulation speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="10">10×</option></select>
-           <span class="lab" id="tHint">SPACE = PLAY/PAUSE · S = STEP · R = RESET</span>
-         </div>
+           <span class="lab" id="tHint">${compare?"CONTROLS BOTH SETUPS · ":""}SPACE = PLAY/PAUSE · S = STEP · R = RESET</span>`;
+  const sideHTML=(label)=>`
+     <section class="cmp-side ${label==="B"?"side-b":"side-a"}" id="side${label}" aria-label="Setup ${label}">
+       <div class="cmp-head"><span class="cmp-chip">${label}</span>
+         <input class="cmp-name" id="name${label}" type="text" maxlength="40" value="${esc(names[label==="A"?0:1])}" aria-label="Name for Setup ${label}" />
+         <span class="diff">${label==="A"?"orange":"blue"}</span></div>
+       <div class="stage-wrap"><div class="stage" id="stage${label}"><canvas id="cv${label}" role="img" aria-label="Setup ${label} — ${esc(exp.t)} simulation canvas. Live values are listed in the Setup ${label} live data panel."></canvas><div class="badge" id="badge${label}">SETUP ${label}</div><div class="msg" id="msg${label}" role="status"></div></div></div>
+       <div class="cmp-cols">
+         <aside class="side"><h3>Variables — ${label}</h3><div class="preset-row" id="preset${label}"></div><div id="ctl${label}"></div></aside>
+         <aside class="side"><h3>Live data — ${label}</h3><div class="data-grid" id="data${label}"><div class="datum"><div class="k">Status</div><div class="v">Ready</div></div></div><div id="extra${label}" style="margin-top:12px"></div></aside>
+       </div>
+       <div id="below${label}" style="margin-top:14px"></div>
+       <div id="wide${label}"></div>
+     </section>`;
+  app.innerHTML=`<div class="wrap">
+   <div class="exp-top">
+     <a class="btn small ghost" href="#/explore">← Back</a>
+     <div><h1>${esc(exp.t)}</h1><div class="meta-row" style="margin-top:3px"><span class="chip cat" style="background:var(${CATVAR[exp.cat]})">${CATS[exp.cat].name}</span><span class="diff">${exp.diff}</span>${compare?`<span class="chip">Compare mode</span>`:""}</div></div>
+     <div class="sp"></div>
+     <button class="btn small" id="expCompare" type="button" aria-pressed="${compare}" title="Run two setups side by side, in sync">⇋ Compare</button>
+     <button class="btn small" id="expSave" type="button">☆ Save</button>
+     <button class="btn small" id="expShare" type="button">Copy share code</button>
+     <button class="btn small" id="expFs" type="button">⛶ Fullscreen</button>
+   </div>
+   ${chal?`<div class="trythis"><b>CHALLENGE — ${esc(chal.title)}</b><p style="margin:4px 0 0;color:var(--ink2)">${esc(chal.desc)}</p></div>`:""}
+   ${compare?`<div id="cmpWrap" class="cmp-fs">
+     <div class="cmp-bar" role="group" aria-label="Compare controls">
+       <span class="cmp-title">Compare</span>
+       <span class="cmp-presets" id="cmpPresets"></span>
+       <span class="sp"></span>
+       <button class="btn small" id="cmpRunBoth" type="button" hidden>▶ Run both</button>
+       <label class="toggle" style="padding:0" title="${overlayOK?"Draw Setup B as a ghost inside Setup A's canvas, on A's scale":"Ghost overlay is available in trajectory/path labs, where both setups share one scale"}">
+         <input type="checkbox" id="cmpOverlay" ${overlay?"checked":""} ${overlayOK?"":"disabled"} aria-label="Overlay Setup B as a ghost in Setup A" /> Overlay B ghost${overlayOK?"":" (trajectory labs)"}</label>
+       <button class="btn small" id="cmpCopy" type="button">Copy A → B</button>
+       <button class="btn small" id="cmpSwap" type="button">⇋ Swap A/B</button>
+       <button class="btn small ghost" id="cmpExit" type="button">Exit compare</button>
+       <p class="cmp-hint">Both setups run in sync from one transport. Change either side's variables — the difference panel below tracks B − A live. Reset restarts both together${["sorting","pathfinding","searching"].includes(exp.id)?" with the same starting array/maze on both sides, so the race is fair":""}.</p>
+     </div>
+     <div class="cmp-transport"><div class="transport" id="transport">${transportHTML}</div></div>
+     <div class="cmp-grid">${sideHTML("A")}${sideHTML("B")}</div>
+     <section class="panel cmp-delta" aria-label="Difference between setups">
+       <h3 id="deltaTitle">Difference (B − A)</h3>
+       <div class="data-grid" id="deltaGrid"><div class="datum"><div class="k">Difference</div><div class="v">—</div></div></div>
+     </section>
+   </div>`:`
+   <div class="exp-layout">
+     <aside class="side ctl-col"><h3>Variables</h3><div class="preset-row" id="presetRow"></div><div id="ctlBody"></div></aside>
+     <div class="stage-col">
+       <div class="stage-wrap" id="stageWrap">
+         <div class="stage" id="stage"><canvas id="simCanvas" role="img" aria-label="${esc(exp.t)} simulation canvas. Use the variable controls to change the experiment; live values are listed in the Live data panel."></canvas><div class="badge">${esc(exp.t)}</div><div class="msg" id="stageMsg" role="status"></div></div>
+         <div class="transport" id="transport">${transportHTML}</div>
        </div>
        <div id="belowStage" style="margin-top:14px"></div>
      </div>
      <aside class="side data-side"><h3>Live data</h3><div class="data-grid" id="dataGrid"><div class="datum"><div class="k">Status</div><div class="v">Ready</div></div></div><div id="dataExtra" style="margin-top:12px"></div></aside>
    </div>
-   <div id="wideArea"></div>
+   <div id="wideArea"></div>`}
    <div class="tabs" role="tablist">
      <button type="button" data-tab="learn" class="${q.tab==="learn"?"on":""}" role="tab">Learn</button>
      <button type="button" data-tab="notebook" role="tab">Notebook</button>
@@ -888,141 +1045,330 @@ function viewExperiment(exp,q){
    <div class="tabpane" id="tab-notebook" style="display:none"></div>
    <div class="tabpane" id="tab-data" style="display:none"></div>
   </div>`;
-  /* ---- Lab object handed to each simulation module ---- */
-  const cv=$("#simCanvas"), stage=$("#stage");
-  const S={ exp, cv, ctx:cv.getContext("2d"), W:600, H:336, params:{}, initial:sharedParams||{},
-    running:false, speed:1, transport:true, controls:{}, samples:[], lastData:[],
-    stageEl:stage, belowEl:$("#belowStage"), wideEl:$("#wideArea"), dataExtraEl:$("#dataExtra"), ctlEl:$("#ctlBody"),
-    update:null, draw:function(){}, resetFn:null, onParam:null };
-  currentLab=S;
-  const fit=()=>{ const f=fitCanvas(cv); S.W=f.W; S.H=f.H; S.ctx=f.ctx; if(S.draw) S.draw(); };
-  S.fit=fit;
-  const ro=new ResizeObserver(()=>{ if(!S._dom) fit(); }); ro.observe(stage); onCleanup(()=>ro.disconnect());
-  S.hideCanvas=()=>{ S._dom=true; cv.style.display="none"; stage.querySelector(".badge").style.display="none"; };
-  S.showMsg=(txt,ms=4000)=>{ const m=$("#stageMsg"); m.textContent=txt; m.style.display="block"; clearTimeout(m._h); m._h=setTimeout(()=>m.style.display="none",ms); };
-  /* controls */
-  function regCtl(key,entry){ S.controls[key]=entry; }
-  S.addSlider=(key,o)=>{
-    if(S.initial[key]!=null){ const iv=parseFloat(S.initial[key]); if(isFinite(iv)) o.val=clamp(iv,o.min,o.max); }
-    S.params[key]=o.val;
-    const wrap=mkEl("div","ctl");
-    const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`);
-    const out=mkEl("output",null,""); lab.appendChild(out);
-    const inp=mkEl("input"); inp.type="range"; inp.min=o.min; inp.max=o.max; inp.step=o.step; inp.value=o.val; inp.setAttribute("aria-label",o.label);
-    const render=()=>{ out.textContent=(o.fmt?o.fmt(S.params[key]):fmt(S.params[key],o.step<0.1?2:o.step<1?1:0))+(o.unit?" "+o.unit:""); };
-    inp.addEventListener("input",()=>{ S.params[key]=parseFloat(inp.value); render(); if(S.onParam)S.onParam(key); if(!S.running&&S.draw)S.draw(); });
-    wrap.appendChild(lab); wrap.appendChild(inp);
-    if(o.hint){ const h=mkEl("div","hint",esc(o.hint)); wrap.appendChild(h); }
-    S.ctlEl.appendChild(wrap); render();
-    regCtl(key,{set(v){ S.params[key]=v; inp.value=v; render(); },input:inp});
-    return inp;
-  };
-  S.addSelect=(key,o)=>{
-    if(S.initial[key]!=null&&o.options.some(op=>String(op.value)===String(S.initial[key]))) o.val=S.initial[key];
-    S.params[key]=o.val;
-    const wrap=mkEl("div","ctl"); const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`); wrap.appendChild(lab);
-    const sel=mkEl("select"); sel.setAttribute("aria-label",o.label);
-    o.options.forEach(op=>{ const opt=mkEl("option",null,esc(op.label)); opt.value=op.value; if(op.value===o.val)opt.selected=true; sel.appendChild(opt); });
-    sel.addEventListener("change",()=>{ S.params[key]=sel.value; if(S.onParam)S.onParam(key); if(!S.running&&S.draw)S.draw(); });
-    wrap.appendChild(sel); S.ctlEl.appendChild(wrap);
-    regCtl(key,{set(v){ S.params[key]=v; sel.value=v; },input:sel});
-    return sel;
-  };
-  S.addToggle=(key,o)=>{
-    if(S.initial[key]!=null) o.val=S.initial[key];
-    S.params[key]=!!o.val;
-    const lab=mkEl("label","toggle"); const inp=mkEl("input"); inp.type="checkbox"; inp.checked=!!o.val; inp.setAttribute("aria-label",o.label);
-    inp.addEventListener("change",()=>{ S.params[key]=inp.checked; if(S.onParam)S.onParam(key); if(!S.running&&S.draw)S.draw(); });
-    lab.appendChild(inp); lab.appendChild(mkEl("span",null,esc(o.label)));
-    S.ctlEl.appendChild(lab);
-    regCtl(key,{set(v){ S.params[key]=!!v; inp.checked=!!v; },input:inp});
-    return inp;
-  };
-  S.addText=(key,o)=>{
-    if(S.initial[key]!=null) o.val=String(S.initial[key]).slice(0,2000);
-    S.params[key]=o.val;
-    const wrap=mkEl("div","ctl"); const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`); wrap.appendChild(lab);
-    const inp=mkEl("input"); inp.type="text"; inp.value=o.val; inp.setAttribute("aria-label",o.label); if(o.placeholder)inp.placeholder=o.placeholder;
-    inp.addEventListener("input",()=>{ S.params[key]=inp.value; if(S.onParam)S.onParam(key); });
-    wrap.appendChild(inp); if(o.hint)wrap.appendChild(mkEl("div","hint",esc(o.hint)));
-    S.ctlEl.appendChild(wrap); regCtl(key,{set(v){ S.params[key]=v; inp.value=v; },input:inp});
-    return inp;
-  };
-  S.addButtons=(arr)=>{ const row=mkEl("div","ctl-row"); arr.forEach(b=>{ const btn=mkEl("button","btn small",esc(b.label)); btn.type="button"; btn.addEventListener("click",b.fn); row.appendChild(btn); }); const w=mkEl("div","ctl"); w.appendChild(row); S.ctlEl.appendChild(w); return row; };
-  S.addNote=(html)=>{ const d=mkEl("div","ctl"); d.innerHTML=`<div class="hint" style="font-size:12.5px;line-height:1.5">${html}</div>`; S.ctlEl.appendChild(d); return d; };
-  S.addPreset=(label,fn)=>{ const b=mkEl("button","pill",esc(label)); b.type="button"; b.addEventListener("click",()=>{ fn(); if(S.resetFn)S.resetFn(); if(S.draw)S.draw(); }); $("#presetRow").appendChild(b); };
-  S.setParam=(key,v)=>{ if(S.controls[key]) S.controls[key].set(v); else S.params[key]=v; if(S.onParam)S.onParam(key); };
-  S.getParams=()=>{ const o={}; Object.keys(S.params).forEach(k=>{ o[k]=S.params[k]; }); return o; };
-  /* live data */
-  let dataTimer=-10000, dataTrail=null; const dataGridEl=$("#dataGrid");
-  S.setData=(pairs)=>{ S.lastData=pairs; const now=performance.now();
-    if(now-dataTimer<110){ if(!dataTrail)dataTrail=setTimeout(()=>{ dataTrail=null; if(dataGridEl.isConnected)S.setData(S.lastData); },120); return; }
-    dataTimer=now;
-    dataGridEl.innerHTML=pairs.map(p=>`<div class="datum"><div class="k">${esc(p[0])}</div><div class="v">${esc(p[1])}${p[2]?` <small>${esc(p[2])}</small>`:""}</div></div>`).join(""); };
-  S.addGraph=(h=120)=>{ const c=mkEl("canvas"); c.style.width="100%"; c.style.border="1px solid var(--line)"; c.style.borderRadius="8px"; c.style.background="var(--panel2)"; S.dataExtraEl.appendChild(c);
-    const f=fitCanvas(c,h); return {cv:c,ctx:f.ctx,W:f.W,H:f.H,redraw(){ const g=fitCanvas(c,h); this.ctx=g.ctx; this.W=g.W; this.H=g.H; }}; };
-  /* transport + loop */
-  const playBtn=$("#tPlay");
-  const setPlayUI=()=>{ playBtn.textContent=S.running?"⏸ Pause":"▶ Play"; playBtn.classList.toggle("on",S.running); };
+  /* ---- controller: one transport, history and URL for one or two sides ---- */
+  const C={ exp, compare, sides:[], names, overlay, seed:(Math.random()*1e9)>>>0, speed:1, ready:false,
+    getParams(){ return C.sides[0]?C.sides[0].getParams():{}; },
+    getCompare(){ return compare&&C.sides[1]?{b:C.sides[1].getParams(),overlay:C.overlay,names:C.names.slice()}:null; },
+    get lastData(){ return C.sides[0]?C.sides[0].lastData:[]; },
+    get samples(){ return C.sides[0]?C.sides[0].samples:[]; },
+    get cv(){ return C.sides[0]?C.sides[0].cv:null; },
+    get _dom(){ return C.sides[0]?C.sides[0]._dom:false; } };
+  currentLab=C;
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  S.setRunning=v=>{ if(v&&reducedMotion&&!S._userPlay){ S.running=false; setPlayUI(); return; } S.running=v; setPlayUI(); };
-  S.resetSim=()=>{ if(S.resetFn)S.resetFn(); if(S.draw)S.draw(); };
-  playBtn.addEventListener("click",()=>{ S._userPlay=true; S.setRunning(!S.running); });
-  $("#tStep").addEventListener("click",()=>{ S.setRunning(false); if(S.update)S.update(1/30); if(S.draw)S.draw(); });
-  $("#tReset").addEventListener("click",()=>S.resetSim());
-  $("#tSpeed").addEventListener("change",e=>{ S.speed=parseFloat(e.target.value); });
+  const playBtn=$("#tPlay");
+  C.syncPlayUI=()=>{ const running=C.sides.some(s=>s.running);
+    playBtn.textContent=running?"⏸ Pause":"▶ Play"; playBtn.classList.toggle("on",running); };
+  C.drawBoth=()=>{ /* B first so A's ghost overlay uses B's freshest frame */
+    for(let i=C.sides.length-1;i>=0;i--) if(C.sides[i].draw) C.sides[i].draw(); };
+  C.draw=C.drawBoth;
+  C.resetBoth=(freshSeed)=>{
+    if(freshSeed){ C.seed=(C.seed+1)>>>0; C.sides.forEach(s=>{ if(compare)s.compareSeed=C.seed; }); }
+    C.sides.forEach(s=>{ if(freshSeed&&s.compareFresh)s.compareFresh(); else if(s.resetFn)s.resetFn(); });
+    C.drawBoth(); C.renderDelta(); };
+  C.resetSim=()=>C.resetBoth(true);
+  C.setRunning=v=>{ C.sides.forEach(s=>s.setRunning(v)); C.syncPlayUI(); };
+  /* difference readouts */
+  let deltaTimer=0, deltaQueued=false;
+  C.renderDelta=()=>{
+    if(!compare||C.sides.length<2) return;
+    const now=performance.now();
+    if(now-deltaTimer<120){ if(!deltaQueued){ deltaQueued=true;
+      setTimeout(()=>{ deltaQueued=false; C.renderDelta(); },130); } return; }
+    deltaTimer=now;
+    const grid=$("#deltaGrid"); if(!grid) return;
+    $("#deltaTitle").textContent="Difference (B − A) — "+C.names[1]+" minus "+C.names[0];
+    const rows=computeDeltas(C.sides[0].lastData,C.sides[1].lastData);
+    const html=rows.length?rows.map(r=>{
+      const d=r.delta, dec=Math.abs(d)>=100?0:Math.abs(d)>=1?2:3;
+      const sign=d>0?"+":d<0?"−":"";
+      const ratio=(r.ratio!=null&&Math.abs(r.ratio-1)>0.005)?` <span class="ratio">(×${fmt(r.ratio,2)})</span>`:"";
+      return `<div class="datum delta"><div class="k">${esc(r.label)}</div><div class="v">${sign}${esc(fmt(Math.abs(d),dec))}${r.unit?` <small>${esc(r.unit)}</small>`:""}${ratio}</div></div>`;
+    }).join(""):`<div class="datum"><div class="k">Difference</div><div class="v" style="font-size:13px">No shared numeric readouts yet — run both setups.</div></div>`;
+    if(grid._html!==html){ grid._html=html; grid.innerHTML=html; }
+  };
+  C.onData=()=>C.renderDelta();
+  /* ghost overlay: B tinted into A's canvas (or B's path re-plotted on A's scale) */
+  let ghostCv=null;
+  C.drawGhost=()=>{
+    const A=C.sides[0], B=C.sides[1];
+    if(!compare||!C.overlay||!A||!B||A._dom||B._dom) return;
+    const col=themeColors().cmpB, ctx=A.ctx;
+    ctx.save();
+    try{
+      if(A.drawGhostHook&&B.ghostState) A.drawGhostHook(B.ghostState(),ctx,A.W,A.H,col);
+      else{
+        if(!ghostCv) ghostCv=document.createElement("canvas");
+        if(ghostCv.width!==B.cv.width||ghostCv.height!==B.cv.height){ ghostCv.width=B.cv.width; ghostCv.height=B.cv.height; }
+        const g=ghostCv.getContext("2d");
+        g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,ghostCv.width,ghostCv.height);
+        g.globalCompositeOperation="source-over"; g.drawImage(B.cv,0,0);
+        g.globalCompositeOperation="source-in"; g.fillStyle=col; g.fillRect(0,0,ghostCv.width,ghostCv.height);
+        ctx.globalAlpha=0.45; ctx.drawImage(ghostCv,0,0,A.W,A.H); ctx.globalAlpha=1;
+      }
+      ctx.font="600 11px IBM Plex Mono"; ctx.textAlign="right";
+      const label="B ghost · "+C.names[1];
+      const tw=ctx.measureText(label).width;
+      ctx.fillStyle=themeColors().panel; ctx.globalAlpha=0.85;
+      ctx.fillRect(A.W-tw-22,6,tw+14,20); ctx.globalAlpha=1;
+      ctx.strokeStyle=col; ctx.lineWidth=1; ctx.strokeRect(A.W-tw-22,6,tw+14,20);
+      ctx.fillStyle=col; ctx.fillText(label,Math.round(A.W-15),20); ctx.textAlign="left";
+    }catch(e){ /* ghost is decorative; never break the lab for it */ }
+    ctx.restore();
+  };
+  /* ---- one lab instance (Setup A, Setup B, or the single lab) ---- */
+  function createSide(els,initial,label){
+    const isB=label==="B";
+    const S={ exp, cv:els.cv, ctx:els.cv.getContext("2d"), W:600, H:336, params:{}, initial:initial||{},
+      running:false, speed:1, transport:true, controls:{}, samples:[], lastData:[],
+      stageEl:els.stage, belowEl:els.below, wideEl:els.wide, dataExtraEl:els.extra, ctlEl:els.ctl,
+      update:null, draw:function(){}, resetFn:null, onParam:null,
+      sideLabel:label, isB, compareSeed:compare?C.seed:null };
+    const ariaPrefix=compare?("Setup "+label+": "):"";
+    const fit=()=>{ const f=fitCanvas(els.cv); S.W=f.W; S.H=f.H; S.ctx=f.ctx; if(S.draw)S.draw(); };
+    S.fit=fit;
+    const ro=new ResizeObserver(()=>{ if(!S._dom) fit(); }); ro.observe(els.stage); onCleanup(()=>ro.disconnect());
+    S.hideCanvas=()=>{ S._dom=true; els.cv.style.display="none"; if(els.badge)els.badge.style.display="none"; };
+    S.showMsg=(txt,ms=4000)=>{ const m=els.msg; if(!m)return; m.textContent=txt; m.style.display="block"; clearTimeout(m._h); m._h=setTimeout(()=>m.style.display="none",ms); };
+    function regCtl(key,entry){ S.controls[key]=entry; }
+    S.addSlider=(key,o)=>{
+      if(S.initial[key]!=null){ const iv=parseFloat(S.initial[key]); if(isFinite(iv)) o.val=clamp(iv,o.min,o.max); }
+      S.params[key]=o.val;
+      const wrap=mkEl("div","ctl");
+      const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`);
+      const out=mkEl("output",null,""); lab.appendChild(out);
+      const inp=mkEl("input"); inp.type="range"; inp.min=o.min; inp.max=o.max; inp.step=o.step; inp.value=o.val; inp.setAttribute("aria-label",ariaPrefix+o.label);
+      const render=()=>{ out.textContent=(o.fmt?o.fmt(S.params[key]):fmt(S.params[key],o.step<0.1?2:o.step<1?1:0))+(o.unit?" "+o.unit:""); };
+      inp.addEventListener("input",()=>{ S.params[key]=parseFloat(inp.value); render(); if(S.onParam)S.onParam(key); if(!S.running&&S.draw)S.draw(); });
+      wrap.appendChild(lab); wrap.appendChild(inp);
+      if(o.hint){ const h=mkEl("div","hint",esc(o.hint)); wrap.appendChild(h); }
+      S.ctlEl.appendChild(wrap); render();
+      regCtl(key,{set(v){ S.params[key]=v; inp.value=v; render(); },input:inp});
+      return inp;
+    };
+    S.addSelect=(key,o)=>{
+      if(S.initial[key]!=null&&o.options.some(op=>String(op.value)===String(S.initial[key]))) o.val=S.initial[key];
+      S.params[key]=o.val;
+      const wrap=mkEl("div","ctl"); const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`); wrap.appendChild(lab);
+      const sel=mkEl("select"); sel.setAttribute("aria-label",ariaPrefix+o.label);
+      o.options.forEach(op=>{ const opt=mkEl("option",null,esc(op.label)); opt.value=op.value; if(op.value===o.val)opt.selected=true; sel.appendChild(opt); });
+      sel.addEventListener("change",()=>{ S.params[key]=sel.value; if(S.onParam)S.onParam(key); if(!S.running&&S.draw)S.draw(); });
+      wrap.appendChild(sel); S.ctlEl.appendChild(wrap);
+      regCtl(key,{set(v){ S.params[key]=v; sel.value=v; },input:sel});
+      return sel;
+    };
+    S.addToggle=(key,o)=>{
+      if(S.initial[key]!=null) o.val=S.initial[key];
+      S.params[key]=!!o.val;
+      const lab=mkEl("label","toggle"); const inp=mkEl("input"); inp.type="checkbox"; inp.checked=!!o.val; inp.setAttribute("aria-label",ariaPrefix+o.label);
+      inp.addEventListener("change",()=>{ S.params[key]=inp.checked; if(S.onParam)S.onParam(key); if(!S.running&&S.draw)S.draw(); });
+      lab.appendChild(inp); lab.appendChild(mkEl("span",null,esc(o.label)));
+      S.ctlEl.appendChild(lab);
+      regCtl(key,{set(v){ S.params[key]=!!v; inp.checked=!!v; },input:inp});
+      return inp;
+    };
+    S.addText=(key,o)=>{
+      if(S.initial[key]!=null) o.val=String(S.initial[key]).slice(0,2000);
+      S.params[key]=o.val;
+      const wrap=mkEl("div","ctl"); const lab=mkEl("label",null,`<span>${esc(o.label)}</span>`); wrap.appendChild(lab);
+      const inp=mkEl("input"); inp.type="text"; inp.value=o.val; inp.setAttribute("aria-label",ariaPrefix+o.label); if(o.placeholder)inp.placeholder=o.placeholder;
+      inp.addEventListener("input",()=>{ S.params[key]=inp.value; if(S.onParam)S.onParam(key); });
+      wrap.appendChild(inp); if(o.hint)wrap.appendChild(mkEl("div","hint",esc(o.hint)));
+      S.ctlEl.appendChild(wrap); regCtl(key,{set(v){ S.params[key]=v; inp.value=v; },input:inp});
+      return inp;
+    };
+    S.addButtons=(arr)=>{ const row=mkEl("div","ctl-row"); arr.forEach(b=>{ const btn=mkEl("button","btn small",esc(b.label)); btn.type="button";
+      if(compare)btn.setAttribute("aria-label",ariaPrefix+b.label);
+      btn.addEventListener("click",b.fn); row.appendChild(btn); }); const w=mkEl("div","ctl"); w.appendChild(row); S.ctlEl.appendChild(w); return row; };
+    S.addNote=(html)=>{ const d=mkEl("div","ctl"); d.innerHTML=`<div class="hint" style="font-size:12.5px;line-height:1.5">${html}</div>`; S.ctlEl.appendChild(d); return d; };
+    S.addPreset=(labelText,fn)=>{ const b=mkEl("button","pill",esc(labelText)); b.type="button";
+      if(compare)b.setAttribute("aria-label",ariaPrefix+labelText+" preset");
+      b.addEventListener("click",()=>{ fn(); if(S.resetFn)S.resetFn(); if(S.draw)S.draw(); C.userChanged(); });
+      els.preset.appendChild(b); };
+    S.setParam=(key,v)=>{ if(S.controls[key]) S.controls[key].set(v); else S.params[key]=v; if(S.onParam)S.onParam(key); };
+    S.getParams=()=>{ const o={}; Object.keys(S.params).forEach(k=>{ o[k]=S.params[k]; }); return o; };
+    S.refreshSamples=()=>{ if(C._refreshSamples)C._refreshSamples(); };
+    /* live data (throttled, and never rebuilt when unchanged — stable text) */
+    let dataTimer=-10000, dataTrail=null;
+    S.setData=(pairs)=>{ S.lastData=pairs; const now=performance.now();
+      if(now-dataTimer<110){ if(!dataTrail)dataTrail=setTimeout(()=>{ dataTrail=null; if(els.data.isConnected)S.setData(S.lastData); },120); return; }
+      dataTimer=now;
+      const html=pairs.map(p=>`<div class="datum"><div class="k">${esc(p[0])}</div><div class="v">${esc(p[1])}${p[2]?` <small>${esc(p[2])}</small>`:""}</div></div>`).join("");
+      if(els.data._html!==html){ els.data._html=html; els.data.innerHTML=html; }
+      C.onData(); };
+    S.addGraph=(h=120)=>{ const c=mkEl("canvas"); c.style.width="100%"; c.style.border="1px solid var(--line)"; c.style.borderRadius="8px"; c.style.background="var(--panel2)"; S.dataExtraEl.appendChild(c);
+      const f=fitCanvas(c,h); return {cv:c,ctx:f.ctx,W:f.W,H:f.H,redraw(){ const g=fitCanvas(c,h); this.ctx=g.ctx; this.W=g.W; this.H=g.H; }}; };
+    S.setRunning=v=>{ if(v&&reducedMotion&&!S._userPlay){ S.running=false; }
+      else S.running=v; C.syncPlayUI(); };
+    S.resetSim=()=>{ if(S.resetFn)S.resetFn(); if(S.draw)S.draw(); };
+    try{ (SIMS[exp.id]||(()=>{ S.hideCanvas(); S.ctlEl.innerHTML="<p>Module unavailable.</p>"; }))(S); }
+    catch(err){ S.hideCanvas(); S.ctlEl.innerHTML="<p>This lab failed to start. Try resetting or pick another experiment.</p>"; console.error(err); }
+    /* colour-code B and keep the ghost overlay fresh on every draw path */
+    const rawDraw=S.draw;
+    S.draw=function(){
+      const prev=window.__accentOverride;
+      window.__accentOverride=isB?themeColors().cmpB:null;
+      try{ if(rawDraw)rawDraw(); } finally { window.__accentOverride=prev; }
+      if(C.ready&&compare&&C.overlay){
+        if(S===C.sides[0]) C.drawGhost();
+        else if(!C._inLoop&&C.sides[0]) C.sides[0].draw();
+      }
+    };
+    fit(); S.draw();
+    return S;
+  }
+  if(compare){
+    C.sides.push(createSide({cv:$("#cvA"),stage:$("#stageA"),badge:$("#badgeA"),msg:$("#msgA"),ctl:$("#ctlA"),preset:$("#presetA"),data:$("#dataA"),extra:$("#extraA"),below:$("#belowA"),wide:$("#wideA")},aInitial,"A"));
+    C.sides.push(createSide({cv:$("#cvB"),stage:$("#stageB"),badge:$("#badgeB"),msg:$("#msgB"),ctl:$("#ctlB"),preset:$("#presetB"),data:$("#dataB"),extra:$("#extraB"),below:$("#belowB"),wide:$("#wideB")},bInitial,"B"));
+  }else{
+    C.sides.push(createSide({cv:$("#simCanvas"),stage:$("#stage"),badge:$("#stage .badge"),msg:$("#stageMsg"),ctl:$("#ctlBody"),preset:$("#presetRow"),data:$("#dataGrid"),extra:$("#dataExtra"),below:$("#belowStage"),wide:$("#wideArea")},aInitial,"A"));
+  }
+  C.ready=true;
+  if(!C.sides.some(s=>s.transport)){ ["#tPlay","#tStep","#tSpeed","#tSpeedLab"].forEach(sel=>{const el=$(sel);if(el)el.style.display="none";}); }
+  if(compare&&C.sides.some(s=>s.compareRun)) $("#cmpRunBoth").hidden=false;
+  C.syncPlayUI(); C.drawBoth(); C.renderDelta();
+  /* transport + loop: both sides advance with the same dt, in sync */
+  playBtn.addEventListener("click",()=>{ const target=!C.sides.some(s=>s.running);
+    C.sides.forEach(s=>{ s._userPlay=true; }); C.setRunning(target); });
+  $("#tStep").addEventListener("click",()=>{ C.setRunning(false);
+    C.sides.forEach(s=>{ if(s.update){ try{s.update(1/30);}catch(e){console.error(e);} } }); C.drawBoth(); });
+  $("#tReset").addEventListener("click",()=>C.resetBoth(true));
+  $("#tSpeed").addEventListener("change",e=>{ C.speed=parseFloat(e.target.value); });
   let raf,last=performance.now();
   const loop=t=>{ const dt=Math.min(0.05,(t-last)/1000); last=t;
-    if(S.running&&S.update){ try{ S.update(dt*S.speed); if(S.draw)S.draw(); }
-      catch(err){ console.error(err); S.setRunning(false); S.showMsg("This lab hit an error and paused. Press Reset to recover.",6000); }
-      if(S.samples.length>4000)S.samples.splice(0,S.samples.length-4000); }
+    if(C.sides.some(s=>s.running)){
+      C._inLoop=true;
+      C.sides.forEach(s=>{ if(s.running&&s.update){
+        try{ s.update(dt*C.speed); }
+        catch(err){ console.error(err); s.setRunning(false); s.showMsg("Setup "+s.sideLabel+" hit an error and paused. Press Reset to recover.",6000); }
+        if(s.samples.length>4000)s.samples.splice(0,s.samples.length-4000); } });
+      C.drawBoth();
+      C._inLoop=false;
+    }
     raf=requestAnimationFrame(loop); };
-  /* mount the module */
-  try{ (SIMS[exp.id]||(()=>{ S.hideCanvas(); S.ctlEl.innerHTML="<p>Module unavailable.</p>"; }))(S); }
-  catch(err){ S.hideCanvas(); S.ctlEl.innerHTML="<p>This lab failed to start. Try resetting or pick another experiment.</p>"; console.error(err); }
-  if(!S.transport){ ["#tPlay","#tStep","#tSpeed","#tSpeedLab","#tHint"].forEach(sel=>{const el=$(sel);if(el)el.style.display="none";}); }
-  fit(); if(S.draw)S.draw();
-  raf=requestAnimationFrame(loop); onCleanup(()=>{ cancelAnimationFrame(raf); if(currentLab===S)currentLab=null; });
-  /* undo/redo of parameter changes + shareable URL state */
-  S._history=[JSON.stringify(S.getParams())]; S._histIdx=0; S._applying=false;
-  const syncURL=()=>{ try{ const code=encodeShareCode(exp.id,S.getParams());
-    const keep=new URLSearchParams(); if(q.challenge)keep.set("challenge",q.challenge);
-    keep.set("c",code);
-    history.replaceState(null,"","#/exp/"+exp.id+"?"+keep.toString()); }catch(e){} };
+  raf=requestAnimationFrame(loop);
+  onCleanup(()=>{ cancelAnimationFrame(raf); if(currentLab===C){ currentLab=null; window.__SANDBOX_COMPARE=false; } });
+  /* undo/redo (both setups together) + shareable URL state */
+  const snapshot=()=>JSON.stringify({a:C.sides[0].getParams(),
+    b:compare&&C.sides[1]?C.sides[1].getParams():null,names:C.names,overlay:C.overlay});
+  C._history=[snapshot()]; C._histIdx=0; C._applying=false;
+  const syncURL=()=>{ try{ const code=encodeShareCode(exp.id,C.getParams(),C.getCompare());
+      const keep=new URLSearchParams(); if(q.challenge)keep.set("challenge",q.challenge);
+      keep.set("c",code);
+      history.replaceState(null,"","#/exp/"+exp.id+"?"+keep.toString()); }catch(e){} };
+  C.syncURL=syncURL;
   let histTimer=null;
-  const pushHistory=()=>{ if(S._applying)return;
-    clearTimeout(histTimer);
-    histTimer=setTimeout(()=>{ const snap=JSON.stringify(S.getParams());
-      if(snap!==S._history[S._histIdx]){ S._history=S._history.slice(0,S._histIdx+1); S._history.push(snap);
-        if(S._history.length>60)S._history.shift(); S._histIdx=S._history.length-1; }
-      syncURL(); },450); };
-  S.ctlEl.addEventListener("input",pushHistory);
-  S.ctlEl.addEventListener("change",pushHistory);
-  const applySnap=snap=>{ S._applying=true; const params=JSON.parse(snap);
+  const pushHistoryNow=()=>{ if(C._applying)return; clearTimeout(histTimer);
+    const snap=snapshot();
+    if(snap!==C._history[C._histIdx]){ C._history=C._history.slice(0,C._histIdx+1); C._history.push(snap);
+      if(C._history.length>60)C._history.shift(); C._histIdx=C._history.length-1; }
+    syncURL(); };
+  C.userChanged=()=>{ if(C._applying)return; clearTimeout(histTimer); histTimer=setTimeout(pushHistoryNow,450); };
+  C.sides.forEach(s=>{ [s.ctlEl].forEach(el=>{ el.addEventListener("input",C.userChanged);
+    el.addEventListener("change",C.userChanged); el.addEventListener("click",C.userChanged); }); });
+  const applyParams=(S,params)=>{ if(!params)return;
     Object.keys(params).forEach(k=>{ if(S.controls[k])S.controls[k].set(params[k]); else S.params[k]=params[k]; });
-    if(S.onParam)Object.keys(params).forEach(k=>S.onParam(k));
-    if(S.resetFn)S.resetFn(); if(S.draw)S.draw();
-    S._applying=false; syncURL(); };
-  S.undo=()=>{ if(S._histIdx>0){ S._histIdx--; applySnap(S._history[S._histIdx]); toast("Undone."); } else toast("Nothing to undo."); };
-  S.redo=()=>{ if(S._histIdx<S._history.length-1){ S._histIdx++; applySnap(S._history[S._histIdx]); toast("Redone."); } else toast("Nothing to redo."); };
-  $("#tUndo").addEventListener("click",S.undo);
-  $("#tRedo").addEventListener("click",S.redo);
-  S.keyHandler=e=>{
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.target.matches("input,textarea")){ e.preventDefault(); e.shiftKey?S.redo():S.undo(); return; }
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"&&!e.target.matches("input,textarea")){ e.preventDefault(); S.redo(); return; }
+    if(S.onParam)Object.keys(params).forEach(k=>S.onParam(k)); };
+  C.applyParams=applyParams;
+  const applySnap=snap=>{ C._applying=true; const o=JSON.parse(snap);
+    applyParams(C.sides[0],o.a);
+    if(compare&&C.sides[1]&&o.b) applyParams(C.sides[1],o.b);
+    if(Array.isArray(o.names)){ C.names=o.names.slice(0,2); syncNameUI(); }
+    if(compare){ C.overlay=!!o.overlay&&overlayOK; const cb=$("#cmpOverlay"); if(cb)cb.checked=C.overlay; }
+    C.resetBoth(false);
+    C._applying=false; syncURL(); };
+  C.undo=()=>{ if(C._histIdx>0){ C._histIdx--; applySnap(C._history[C._histIdx]); toast("Undone."); } else toast("Nothing to undo."); };
+  C.redo=()=>{ if(C._histIdx<C._history.length-1){ C._histIdx++; applySnap(C._history[C._histIdx]); toast("Redone."); } else toast("Nothing to redo."); };
+  $("#tUndo").addEventListener("click",C.undo);
+  $("#tRedo").addEventListener("click",C.redo);
+  syncURL();
+  /* compare controls */
+  function syncNameUI(){
+    if(!compare) return;
+    ["A","B"].forEach((label,i)=>{
+      const inp=$("#name"+label); if(inp&&inp.value!==C.names[i]) inp.value=C.names[i];
+      const side=$("#side"+label); if(side)side.setAttribute("aria-label","Setup "+label+": "+C.names[i]);
+      const badge=$("#badge"+label); if(badge)badge.textContent="SETUP "+label+" · "+C.names[i].toUpperCase();
+    });
+    C.renderDelta();
+  }
+  const remount=(nextCompare,nextOpts)=>{
+    const y=window.scrollY;
+    runCleanups(); routeToken++;
+    viewExperiment(exp,q,Object.assign({compare:nextCompare},nextOpts));
+    window.scrollTo(0,y);
+  };
+  $("#expCompare").addEventListener("click",()=>{
+    if(compare){
+      compareMemory[exp.id]={b:C.sides[1].getParams(),names:C.names.slice(),overlay:C.overlay};
+      remount(false,{aParams:C.sides[0].getParams()});
+      toast("Compare off — Setup A kept. Your Setup B is remembered if you compare again.");
+    }else{
+      const m=compareMemory[exp.id];
+      remount(true,{aParams:C.sides[0].getParams(),
+        bParams:m?m.b:C.sides[0].getParams(),
+        names:m?m.names:["Setup A","Setup B"],overlay:m?m.overlay:false});
+      toast("Compare on — Setup B starts as a clone of A. Both restarted together so they run in sync.");
+    }
+  });
+  if(compare){
+    syncNameUI();
+    ["A","B"].forEach((label,i)=>{
+      $("#name"+label).addEventListener("input",e=>{ C.names[i]=e.target.value.slice(0,40); syncNameUI(); C.userChanged(); });
+    });
+    const presetBox=$("#cmpPresets");
+    (COMPARE_PRESETS[exp.id]||[]).forEach(p=>{
+      const b=mkEl("button","pill",esc(p.label)); b.type="button";
+      b.setAttribute("aria-label","Compare preset: "+p.label);
+      b.addEventListener("click",()=>{
+        applyParams(C.sides[0],p.a); applyParams(C.sides[1],p.b);
+        if(p.names){ C.names=p.names.slice(); syncNameUI(); }
+        C.resetBoth(true); pushHistoryNow();
+        toast("Comparing "+C.names[0]+" vs "+C.names[1]+" — press Play and watch the difference panel.");
+      });
+      presetBox.appendChild(b);
+    });
+    $("#cmpCopy").addEventListener("click",()=>{
+      applyParams(C.sides[1],C.sides[0].getParams());
+      C.resetBoth(true); pushHistoryNow();
+      toast("Setup B is now a copy of A — change one variable on B to isolate its effect.");
+    });
+    $("#cmpSwap").addEventListener("click",()=>{
+      const pa=C.sides[0].getParams(), pb=C.sides[1].getParams();
+      applyParams(C.sides[0],pb); applyParams(C.sides[1],pa);
+      C.names=[C.names[1],C.names[0]]; syncNameUI();
+      C.resetBoth(true); pushHistoryNow();
+      toast("Swapped A and B.");
+    });
+    $("#cmpExit").addEventListener("click",()=>$("#expCompare").click());
+    const ov=$("#cmpOverlay");
+    if(ov&&overlayOK) ov.addEventListener("change",()=>{ C.overlay=ov.checked; C.drawBoth(); pushHistoryNow();
+      toast(C.overlay?"Ghost overlay on — B's path is drawn inside A's canvas.":"Ghost overlay off."); });
+    const runBoth=$("#cmpRunBoth");
+    if(runBoth) runBoth.addEventListener("click",()=>{
+      C.sides.forEach(s=>{ if(s.compareRun)s.compareRun(); });
+      toast("Running both setups together.");
+    });
+  }
+  C.keyHandler=e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.target.matches("input,textarea")){ e.preventDefault(); e.shiftKey?C.redo():C.undo(); return; }
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"&&!e.target.matches("input,textarea")){ e.preventDefault(); C.redo(); return; }
     if(e.target.matches("input,textarea,select"))return;
-    if(e.code==="Space"){ e.preventDefault(); S._userPlay=true; S.setRunning(!S.running); }
-    else if(e.key==="s"||e.key==="S"){ S.setRunning(false); if(S.update)S.update(1/30); if(S.draw)S.draw(); }
-    else if(e.key==="r"||e.key==="R"){ S.resetSim(); }
+    if(e.code==="Space"){ e.preventDefault(); C.sides.forEach(s=>{s._userPlay=true;});
+      C.setRunning(!C.sides.some(s=>s.running)); }
+    else if(e.key==="s"||e.key==="S"){ C.setRunning(false);
+      C.sides.forEach(s=>{ if(s.update)s.update(1/30); }); C.drawBoth(); }
+    else if(e.key==="r"||e.key==="R"){ C.resetBoth(true); }
     else if(e.key==="f"||e.key==="F"){ toggleFs(); }
   };
-  document.addEventListener("keydown",S.keyHandler); onCleanup(()=>document.removeEventListener("keydown",S.keyHandler));
-  const toggleFs=()=>{ const w=$("#stageWrap"); if(document.fullscreenElement)document.exitFullscreen(); else if(w.requestFullscreen)w.requestFullscreen(); };
+  document.addEventListener("keydown",C.keyHandler); onCleanup(()=>document.removeEventListener("keydown",C.keyHandler));
+  const toggleFs=()=>{ const w=compare?$("#cmpWrap"):$("#stageWrap");
+    if(document.fullscreenElement)document.exitFullscreen(); else if(w&&w.requestFullscreen)w.requestFullscreen(); };
   $("#expFs").addEventListener("click",toggleFs);
-  $("#expSave").addEventListener("click",e=>{ saveExperiment(exp.id,S.getParams()); e.target.textContent="★ Saved"; toast("Saved “"+exp.t+"” with its current parameters to My Experiments."); });
-  $("#expShare").addEventListener("click",()=>copyShareCode(exp.id,S.getParams()));
-  renderLearn(exp); renderNotebook(exp,S); renderDataTab(exp,S);
-  if(q.tab==="learn"){ /* already default */ }
+  $("#expSave").addEventListener("click",e=>{ saveExperiment(exp.id,C.getParams(),C.getCompare());
+    e.target.textContent="★ Saved";
+    toast(compare?"Saved “"+exp.t+"” compare mode (both setups) to My Experiments.":"Saved “"+exp.t+"” with its current parameters to My Experiments."); });
+  $("#expShare").addEventListener("click",()=>copyShareCode(exp.id,C.getParams(),C.getCompare()));
+  renderLearn(exp); renderNotebook(exp,C); renderDataTab(exp,C);
 }
 function renderLearn(exp){
   const L=LEARN[exp.id]||{};
@@ -1041,84 +1387,154 @@ function renderLearn(exp){
     ["learn","notebook","data"].forEach(t=>{ $("#tab-"+t).style.display=t===b.dataset.tab?"block":"none"; });
   }); });
 }
-function renderNotebook(exp,S){
+function compareExportText(C){
+  if(!C.compare||C.sides.length<2) return null;
+  const lines=["COMPARE MODE — two setups running in sync",
+    "Setup A ("+C.names[0]+") parameters: "+JSON.stringify(C.sides[0].getParams()),
+    "Setup B ("+C.names[1]+") parameters: "+JSON.stringify(C.sides[1].getParams()),
+    "Setup A readings: "+C.sides[0].lastData.map(p=>p[0]+": "+String(p[1])+" "+(p[2]||"")).join("; "),
+    "Setup B readings: "+C.sides[1].lastData.map(p=>p[0]+": "+String(p[1])+" "+(p[2]||"")).join("; "),
+    "Differences (B − A): "+computeDeltas(C.sides[0].lastData,C.sides[1].lastData)
+      .map(r=>r.label+" "+(r.delta>0?"+":"")+fmt(r.delta,3)+" "+r.unit+(r.ratio!=null&&Math.abs(r.ratio-1)>0.005?" (×"+fmt(r.ratio,2)+")":"")).join("; ")];
+  return lines.join("\n");
+}
+function renderNotebook(exp,C){
   const fields=[["question","Question"],["hypothesis","Hypothesis"],["variables","Variables"],["observation","Observation"],["conclusion","Conclusion"]];
   $("#tab-notebook").innerHTML=fields.map(f=>`<div class="note-sec"><label for="nb-${f[0]}">${f[1].toUpperCase()}</label><textarea class="note" id="nb-${f[0]}" placeholder="Write your ${f[1].toLowerCase()}…"></textarea></div>`).join("")+
   `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="nbMd" type="button">Export Markdown</button><button class="btn" id="nbTxt" type="button">Export plain text</button><button class="btn" id="nbReport" type="button">Download experiment report</button></div>
-   <p style="color:var(--ink3);font-size:13px;margin-top:10px">Notes live in this page while you work — export them to keep a copy.</p>`;
+   <p style="color:var(--ink3);font-size:13px;margin-top:10px">Notes live in this page while you work — export them to keep a copy.${C.compare?" Exports include both compare setups and their differences.":""}</p>`;
   const grab=()=>fields.map(f=>({k:f[1],v:$("#nb-"+f[0]).value}));
-  $("#nbMd").addEventListener("click",()=>{ download(exp.id+"-notebook.md", "# "+exp.t+" — Experiment Notebook\n\nDate: "+new Date().toLocaleString()+"\n\n"+grab().map(g=>"## "+g.k+"\n\n"+(g.v||"—")).join("\n\n"),"text/markdown"); });
-  $("#nbTxt").addEventListener("click",()=>{ download(exp.id+"-notebook.txt", exp.t+" — Experiment Notebook\nDate: "+new Date().toLocaleString()+"\n\n"+grab().map(g=>g.k.toUpperCase()+"\n"+(g.v||"—")).join("\n\n")); });
-  $("#nbReport").addEventListener("click",()=>{ const L=LEARN[exp.id]||{};
-    download(exp.id+"-report.txt",[exp.t+" — Experiment Report","Date: "+new Date().toLocaleString(),"Category: "+CATS[exp.cat].name+" · Difficulty: "+exp.diff,"","PARAMETERS",JSON.stringify(S.getParams(),null,2),"","LATEST READINGS",S.lastData.map(p=>p[0]+": "+String(p[1]).replace(/<[^>]+>/g,"")+" "+(p[2]||"")).join("\n"),"","NOTEBOOK",grab().map(g=>g.k+": "+(g.v||"—")).join("\n"),"","ASSUMPTIONS",(L.assumptions||[]).map(a=>"- "+a).join("\n")].join("\n")); });
+  $("#nbMd").addEventListener("click",()=>{ const cmp=compareExportText(C);
+    download(exp.id+"-notebook.md", "# "+exp.t+" — Experiment Notebook\n\nDate: "+new Date().toLocaleString()+"\n\n"+(cmp?"## Compare setups\n\n```\n"+cmp+"\n```\n\n":"")+grab().map(g=>"## "+g.k+"\n\n"+(g.v||"—")).join("\n\n"),"text/markdown"); });
+  $("#nbTxt").addEventListener("click",()=>{ const cmp=compareExportText(C);
+    download(exp.id+"-notebook.txt", exp.t+" — Experiment Notebook\nDate: "+new Date().toLocaleString()+"\n\n"+(cmp?cmp+"\n\n":"")+grab().map(g=>g.k.toUpperCase()+"\n"+(g.v||"—")).join("\n\n")); });
+  $("#nbReport").addEventListener("click",()=>{ const L=LEARN[exp.id]||{}; const cmp=compareExportText(C);
+    download(exp.id+"-report.txt",[exp.t+" — Experiment Report","Date: "+new Date().toLocaleString(),"Category: "+CATS[exp.cat].name+" · Difficulty: "+exp.diff,"",
+      cmp||("PARAMETERS\n"+JSON.stringify(C.getParams(),null,2)+"\n\nLATEST READINGS\n"+C.lastData.map(p=>p[0]+": "+String(p[1]).replace(/<[^>]+>/g,"")+" "+(p[2]||"")).join("\n")),
+      "","NOTEBOOK",grab().map(g=>g.k+": "+(g.v||"—")).join("\n"),"","ASSUMPTIONS",(L.assumptions||[]).map(a=>"- "+a).join("\n")].join("\n")); });
 }
-function renderDataTab(exp,S){
-  $("#tab-data").innerHTML=`<p style="color:var(--ink2)">Export the live readout, the current parameter configuration, recorded samples (in labs that record them), or a picture of the stage.</p>
+function renderDataTab(exp,C){
+  $("#tab-data").innerHTML=`<p style="color:var(--ink2)">Export the live readout, the current parameter configuration, recorded samples (in labs that record them), or a picture of the stage.${C.compare?" In compare mode every export includes <b>both setups</b> and the B − A differences.":""}</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
    <button class="btn" id="dxCsv" type="button">Readout CSV</button>
    <button class="btn" id="dxJson" type="button">Configuration JSON</button>
    <button class="btn" id="dxSamples" type="button">Samples CSV</button>
    <button class="btn" id="dxSamplesJson" type="button">Samples JSON</button>
-   <button class="btn" id="dxPng" type="button">Stage PNG</button>
+   <button class="btn" id="dxPng" type="button">${C.compare?"Compare PNG (A + B)":"Stage PNG"}</button>
   </div><div id="sampleWrap"></div>`;
   let graphState={zoom:1,pan:0,hover:-1};
-  const drawSampleGraph=()=>{ const cv=$("#sampleGraph"); if(!cv||S.samples.length<2)return;
-    const f=fitCanvas(cv,190),ctx=f.ctx,W=f.W,H=f.H,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const keys=Object.keys(S.samples[0]).filter(k=>k!=="t"&&k!=="generation"&&typeof S.samples[0][k]==="number");
+  const sideSamples=()=>C.sides.map(s=>s.samples);
+  const drawSampleGraph=()=>{ const cv=$("#sampleGraph"); if(!cv||C.samples.length<2)return;
+    const f=fitCanvas(cv,190),ctx=f.ctx,W=f.W,H=f.H,Col=themeColors(); ctx.clearRect(0,0,W,H);
+    const keys=Object.keys(C.samples[0]).filter(k=>k!=="t"&&k!=="generation"&&typeof C.samples[0][k]==="number");
     if(!keys.length)return;
-    const cols=[C.accent,"#4f9dd8",C.good,C.warn];
-    const n=S.samples.length, view=Math.max(8,Math.floor(n/graphState.zoom));
+    const cols=[Col.accent,"#4f9dd8",Col.good,Col.warn];
+    const n=C.samples.length, view=Math.max(8,Math.floor(n/graphState.zoom));
     const start=clamp(n-view+graphState.pan,0,Math.max(0,n-view));
-    const slice=S.samples.slice(start,start+view);
+    const slice=C.samples.slice(start,start+view);
+    const bSlice=(C.compare&&C.sides[1]&&C.sides[1].samples.length>=2)
+      ? C.sides[1].samples.slice(clamp(C.sides[1].samples.length-view,0,Math.max(0,C.sides[1].samples.length-view))) : null;
     keys.slice(0,4).forEach((k,ki)=>{ let mn=Infinity,mx=-Infinity;
-      slice.forEach(r=>{mn=Math.min(mn,r[k]);mx=Math.max(mx,r[k]);}); if(mx===mn){mx+=1;mn-=1;}
-      ctx.beginPath(); slice.forEach((r,i)=>{ const x=36+i/(slice.length-1)*(W-52),y=H-26-(r[k]-mn)/(mx-mn)*(H-52);
-        i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
-      ctx.strokeStyle=cols[ki%4];ctx.lineWidth=1.8;ctx.stroke();
-      ctx.font="10.5px IBM Plex Mono";ctx.fillStyle=cols[ki%4];ctx.fillText(k,40+ki*130,16); });
+      slice.forEach(r=>{mn=Math.min(mn,r[k]);mx=Math.max(mx,r[k]);});
+      if(bSlice)bSlice.forEach(r=>{ if(typeof r[k]==="number"){mn=Math.min(mn,r[k]);mx=Math.max(mx,r[k]);} });
+      if(mx===mn){mx+=1;mn-=1;}
+      const plot=(rows,col,dash)=>{ ctx.beginPath(); rows.forEach((r,i)=>{ const x=36+i/(rows.length-1)*(W-52),y=H-26-(r[k]-mn)/(mx-mn)*(H-52);
+          i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+        ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([]); };
+      plot(slice,cols[ki%4]);
+      if(bSlice&&ki===0) plot(bSlice,Col.cmpB,[6,4]);
+      ctx.font="10.5px IBM Plex Mono";ctx.fillStyle=cols[ki%4];
+      ctx.fillText((C.compare?"A ":"")+k,40+ki*130,16); });
+    if(bSlice){ ctx.font="10.5px IBM Plex Mono";ctx.fillStyle=Col.cmpB;
+      ctx.fillText("B "+keys[0]+" (dashed)",40+Math.min(keys.length,4)*130,16); }
     if(graphState.hover>=0&&graphState.hover<slice.length){ const i=graphState.hover;
       const x=36+i/(slice.length-1)*(W-52);
-      ctx.strokeStyle=C.ink3;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,22);ctx.lineTo(x,H-24);ctx.stroke();ctx.setLineDash([]);
-      ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink;
+      ctx.strokeStyle=Col.ink3;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,22);ctx.lineTo(x,H-24);ctx.stroke();ctx.setLineDash([]);
+      ctx.font="11px IBM Plex Mono";ctx.fillStyle=Col.ink;
       ctx.fillText(keys.map(k=>k+"="+fmt(slice[i][k],3)).join("  "),Math.min(x+8,W-260),34); }
-    ctx.font="10.5px IBM Plex Mono";ctx.fillStyle=C.ink3;
+    ctx.font="10.5px IBM Plex Mono";ctx.fillStyle=Col.ink3;
     ctx.fillText("samples "+(start+1)+"–"+(start+slice.length)+" of "+n+" · drag to pan · hover for values",36,H-8); };
-  const showSamples=()=>{ const w=$("#sampleWrap"); if(!S.samples.length){ w.innerHTML=""; return; }
-    const keys=Object.keys(S.samples[0]); const rows=S.samples.slice(-14);
+  const sampleTable=(samples,label)=>{ if(!samples.length)return "";
+    const keys=Object.keys(samples[0]); const rows=samples.slice(-14);
+    return `<h4>Latest samples${label?" — "+esc(label):""} (${samples.length} recorded)</h4>
+      <div style="overflow-x:auto"><table class="data"><thead><tr>${keys.map(k=>`<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${keys.map(k=>`<td>${esc(fmt(r[k],3))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`; };
+  const showSamples=()=>{ const w=$("#sampleWrap"); if(!w)return;
+    if(!C.sides.some(s=>s.samples.length)){ w.innerHTML=""; return; }
     if(!$("#sampleGraph",w)){
-      w.innerHTML=`<h4>Recorded samples graph</h4><canvas id="sampleGraph" role="img" aria-label="Graph of recorded samples"></canvas>
+      w.innerHTML=`<h4>Recorded samples graph${C.compare?" (A solid, B dashed)":""}</h4><canvas id="sampleGraph" role="img" aria-label="Graph of recorded samples"></canvas>
       <div class="graph-tools"><button class="btn small" id="gZoomIn" type="button">Zoom in</button>
       <button class="btn small" id="gZoomOut" type="button">Zoom out</button>
       <button class="btn small" id="gReset" type="button">Reset view</button></div>
-      <h4>Latest samples (<span id="sampleCount"></span> recorded)</h4>
-      <div style="overflow-x:auto"><table class="data"><thead><tr>${keys.map(k=>`<th>${esc(k)}</th>`).join("")}</tr></thead><tbody id="sampleRows"></tbody></table></div>`;
+      <div id="sampleTables"></div>`;
       $("#gZoomIn").addEventListener("click",()=>{graphState.zoom=Math.min(16,graphState.zoom*1.6);drawSampleGraph();});
       $("#gZoomOut").addEventListener("click",()=>{graphState.zoom=Math.max(1,graphState.zoom/1.6);drawSampleGraph();});
       $("#gReset").addEventListener("click",()=>{graphState={zoom:1,pan:0,hover:-1};drawSampleGraph();});
       const cv=$("#sampleGraph"); let dragX=null;
       cv.addEventListener("pointerdown",e=>{dragX=e.clientX;cv.setPointerCapture(e.pointerId);});
       cv.addEventListener("pointermove",e=>{ const r=cv.getBoundingClientRect();
-        const view=Math.max(8,Math.floor(S.samples.length/graphState.zoom));
+        const view=Math.max(8,Math.floor(C.samples.length/graphState.zoom));
         graphState.hover=clamp(Math.round((e.clientX-r.left-36)/(r.width-52)*(view-1)),0,view-1);
-        if(dragX!=null){ graphState.pan=clamp(graphState.pan-Math.round((e.clientX-dragX)/6),-S.samples.length,0); dragX=e.clientX; }
+        if(dragX!=null){ graphState.pan=clamp(graphState.pan-Math.round((e.clientX-dragX)/6),-C.samples.length,0); dragX=e.clientX; }
         drawSampleGraph(); });
       cv.addEventListener("pointerup",()=>dragX=null);
       cv.addEventListener("pointerleave",()=>{graphState.hover=-1;drawSampleGraph();});
     }
-    const cnt=$("#sampleCount",w); if(cnt)cnt.textContent=S.samples.length;
-    const tb=$("#sampleRows",w);
-    if(tb)tb.innerHTML=rows.map(r=>`<tr>${keys.map(k=>`<td>${esc(fmt(r[k],3))}</td>`).join("")}</tr>`).join("");
+    const tables=$("#sampleTables",w);
+    if(tables) tables.innerHTML=C.compare
+      ? sampleTable(C.sides[0].samples,"Setup A · "+C.names[0])+sampleTable(C.sides[1].samples,"Setup B · "+C.names[1])
+      : sampleTable(C.samples,"");
     drawSampleGraph(); };
   let sampleTimer=0,sampleQueued=false;
-  S.refreshSamples=()=>{ const now=performance.now();
+  C._refreshSamples=()=>{ const now=performance.now();
     if(now-sampleTimer<220){ if(!sampleQueued){ sampleQueued=true;
       setTimeout(()=>{ sampleQueued=false; sampleTimer=performance.now(); showSamples(); },230); } return; }
     sampleTimer=now; showSamples(); };
-  $("#dxCsv").addEventListener("click",()=>{ download(exp.id+"-readout.csv","quantity,value,unit\n"+S.lastData.map(p=>[p[0],String(p[1]).replace(/<[^>]+>/g,""),p[2]||""].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv"); });
-  $("#dxJson").addEventListener("click",()=>{ download(exp.id+"-config.json",JSON.stringify({experiment:exp.id,exportedAt:new Date().toISOString(),parameters:S.getParams(),readings:S.lastData.map(p=>({quantity:p[0],value:String(p[1]).replace(/<[^>]+>/g,""),unit:p[2]||""}))},null,2),"application/json"); });
-  $("#dxSamples").addEventListener("click",()=>{ if(!S.samples.length){ toast("This lab hasn't recorded samples yet — run it first."); return; } const keys=Object.keys(S.samples[0]); download(exp.id+"-samples.csv",keys.join(",")+"\n"+S.samples.map(r=>keys.map(k=>r[k]).join(",")).join("\n"),"text/csv"); });
-  $("#dxSamplesJson").addEventListener("click",()=>{ if(!S.samples.length){ toast("This lab hasn't recorded samples yet — run it first."); return; } download(exp.id+"-samples.json",JSON.stringify({experiment:exp.id,exportedAt:new Date().toISOString(),samples:S.samples},null,2),"application/json"); });
-  $("#dxPng").addEventListener("click",()=>{ if(S._dom){ toast("This lab is a document view — use your browser to save or print it."); return; } const a=document.createElement("a"); a.href=S.cv.toDataURL("image/png"); a.download=exp.id+".png"; a.click(); });
+  const csvCell=x=>'"'+String(x).replace(/"/g,'""')+'"';
+  $("#dxCsv").addEventListener("click",()=>{
+    if(C.compare){
+      const rows=[["setup","quantity","value","unit"]];
+      C.sides.forEach((s,i)=>s.lastData.forEach(p=>rows.push([(i===0?"A ":"B ")+C.names[i],p[0],String(p[1]).replace(/<[^>]+>/g,""),p[2]||""])));
+      computeDeltas(C.sides[0].lastData,C.sides[1].lastData).forEach(r=>rows.push(["B - A",r.label,fmt(r.delta,4),r.unit]));
+      download(exp.id+"-compare-readout.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv");
+    }else download(exp.id+"-readout.csv","quantity,value,unit\n"+C.lastData.map(p=>[p[0],String(p[1]).replace(/<[^>]+>/g,""),p[2]||""].map(csvCell).join(",")).join("\n"),"text/csv"); });
+  $("#dxJson").addEventListener("click",()=>{
+    const readings=s=>s.lastData.map(p=>({quantity:p[0],value:String(p[1]).replace(/<[^>]+>/g,""),unit:p[2]||""}));
+    const payload=C.compare
+      ? {experiment:exp.id,exportedAt:new Date().toISOString(),compare:true,
+         setups:{A:{name:C.names[0],parameters:C.sides[0].getParams(),readings:readings(C.sides[0])},
+                 B:{name:C.names[1],parameters:C.sides[1].getParams(),readings:readings(C.sides[1])}},
+         differences:computeDeltas(C.sides[0].lastData,C.sides[1].lastData)}
+      : {experiment:exp.id,exportedAt:new Date().toISOString(),parameters:C.getParams(),readings:readings(C.sides[0])};
+    download(exp.id+(C.compare?"-compare-config.json":"-config.json"),JSON.stringify(payload,null,2),"application/json"); });
+  $("#dxSamples").addEventListener("click",()=>{
+    if(!C.sides.some(s=>s.samples.length)){ toast("This lab hasn't recorded samples yet — run it first."); return; }
+    const keys=Object.keys((C.sides.find(s=>s.samples.length)||C.sides[0]).samples[0]);
+    const rows=[(C.compare?["setup"]:[]).concat(keys).join(",")];
+    C.sides.forEach((s,i)=>s.samples.forEach(r=>rows.push((C.compare?[(i===0?"A":"B")]:[]).concat(keys.map(k=>r[k])).join(","))));
+    download(exp.id+(C.compare?"-compare-samples.csv":"-samples.csv"),rows.join("\n"),"text/csv"); });
+  $("#dxSamplesJson").addEventListener("click",()=>{
+    if(!C.sides.some(s=>s.samples.length)){ toast("This lab hasn't recorded samples yet — run it first."); return; }
+    const payload=C.compare
+      ? {experiment:exp.id,exportedAt:new Date().toISOString(),compare:true,
+         setups:{A:{name:C.names[0],samples:C.sides[0].samples},B:{name:C.names[1],samples:C.sides[1].samples}}}
+      : {experiment:exp.id,exportedAt:new Date().toISOString(),samples:C.samples};
+    download(exp.id+(C.compare?"-compare-samples.json":"-samples.json"),JSON.stringify(payload,null,2),"application/json"); });
+  $("#dxPng").addEventListener("click",()=>{
+    if(C._dom){ toast("This lab is a document view — use your browser to save or print it."); return; }
+    const a=document.createElement("a");
+    if(C.compare&&C.sides[1]&&!C.sides[1]._dom){
+      const A=C.sides[0],B=C.sides[1],head=34;
+      const out=document.createElement("canvas");
+      out.width=A.cv.width+B.cv.width+12; out.height=Math.max(A.cv.height,B.cv.height)+head;
+      const g=out.getContext("2d"), Col=themeColors();
+      g.fillStyle=Col.panel; g.fillRect(0,0,out.width,out.height);
+      g.font="700 15px IBM Plex Mono";
+      g.fillStyle=Col.accent; g.fillText("A · "+C.names[0],10,22);
+      g.fillStyle=Col.cmpB; g.fillText("B · "+C.names[1],A.cv.width+22,22);
+      g.drawImage(A.cv,0,head); g.drawImage(B.cv,A.cv.width+12,head);
+      a.href=out.toDataURL("image/png"); a.download=exp.id+"-compare.png";
+    }else{ a.href=C.cv.toDataURL("image/png"); a.download=exp.id+".png"; }
+    a.click(); });
 }
 
 /* ================= global UI: search, theme, shortcuts ================= */
@@ -1164,7 +1580,7 @@ function openHelp(){
     m.innerHTML=`<div class="modal" style="padding:22px;max-height:86vh;overflow:auto">
     <h3 style="margin-bottom:10px">Using SANDBOX</h3>
     <div class="help-list">
-    <p>Open any lab, press Play, and drag its sliders while it runs. The URL updates with your configuration, so bookmarking or copying the address recreates the exact setup. Share codes (Share button) do the same through My Experiments → Import.</p>
+    <p>Open any lab, press Play, and drag its sliders while it runs. Press <b>⇋ Compare</b> in any lab to run two setups side by side in sync, with B − A difference readouts.</p><p> The URL updates with your configuration, so bookmarking or copying the address recreates the exact setup. Share codes (Share button) do the same through My Experiments → Import.</p>
     <p><b>Keyboard</b></p>
     <p><kbd>Ctrl</kbd>+<kbd>K</kbd> search &nbsp; <kbd>R</kbd> random experiment (outside labs) / reset (inside) &nbsp; <kbd>Space</kbd> play-pause<br>
     <kbd>S</kbd> step &nbsp; <kbd>F</kbd> fullscreen &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo parameters &nbsp; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo &nbsp; <kbd>?</kbd> this help &nbsp; <kbd>Esc</kbd> close dialogs</p>
@@ -1283,9 +1699,17 @@ SIMS.projectile=function(S){
     ctx.beginPath(); ctx.moveTo(ox,gy); ctx.lineTo(ox,Y(P.height)); ctx.strokeStyle=C.ink3; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
     const spd=Math.hypot(st.vx,st.vy), ke=0.5*P.mass*spd*spd, pe=P.mass*P.gravity*st.y;
     const anRange=!an?["∞ — never lands",""]:an.range>=10000?[fmt(an.range/1000,2),"km"]:[fmt(an.range,1),"m"];
+    S._view={s,ox,gy};
     S.setData([["Time",fmt(st.t,2),"s"],["x position",fmt(st.x,1),"m"],["Height y",fmt(st.y,1),"m"],["v horizontal",fmt(st.vx,2),"m/s"],["v vertical",fmt(st.vy,2),"m/s"],["Speed |v|",fmt(spd,2),"m/s"],["Max height",fmt(st.maxY,1),"m"],["Range (landed)",st.range==null?"—":fmt(st.range,1),"m"],["Kinetic energy",fmt(ke,0),"J"],["Potential energy",fmt(pe,0),"J"],["Total energy",fmt(ke+pe,0),"J"],["Analytic range*",anRange[0],anRange[1]]]);
     drawLineGraph(graph,[hist.ke,hist.pe,hist.e],["KE","PE","E total"],[C.accent,C.ink2,C.good]);
   };
+  S.ghostState=()=>({trail:st.trail.slice(),x:st.x,y:st.y,mass:P.mass});
+  S.drawGhostHook=(g,ctx,W,H,col)=>{ if(!S._view)return; const {s,ox,gy}=S._view;
+    const X=x=>ox+x*s, Y=y=>gy-y*s;
+    ctx.save(); ctx.globalAlpha=0.75; ctx.strokeStyle=col; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+    if(g.trail.length>1){ ctx.beginPath(); g.trail.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1]))); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.beginPath(); ctx.arc(X(g.x),Y(g.y),Math.max(4,g.mass*0.7),0,7);
+    ctx.fillStyle=col; ctx.globalAlpha=0.55; ctx.fill(); ctx.restore(); };
   S.setRunning(true);
 };
 LEARN.projectile={quick:"A projectile moves with constant horizontal velocity and uniformly accelerated vertical motion. The two are independent — gravity bends the path into a parabola while the horizontal speed (without drag) never changes.",
@@ -1803,7 +2227,7 @@ SIMS.fractals=function(S){
   const off=document.createElement("canvas");
   let renderToken=0;
   onCleanup(()=>{ renderToken++; });
-  function renderSet(){ const W=S.W,H=S.H; const rw=Math.min(W,620), rh=Math.round(rw*H/W); off.width=rw; off.height=rh;
+  function renderSet(){ const W=S.W,H=S.H; const rw=Math.min(W,window.__SANDBOX_COMPARE?440:620), rh=Math.round(rw*H/W); off.width=rw; off.height=rh;
     const octx=off.getContext("2d"); const img=octx.createImageData(rw,rh); const d=img.data; const maxI=P.iter;
     const C=themeColors(); const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&window.matchMedia("(prefers-color-scheme: dark)").matches);
     const token=++renderToken;
@@ -2123,8 +2547,8 @@ SIMS.cell=function(S){
     }
     S.wideEl.innerHTML=`<div class="panel" style="margin-top:14px"><h3>${t==="animal"?"Animal cell":t==="plant"?"Plant cell":"Bacterial cell"} — click a structure</h3>
     <svg viewBox="0 0 600 400" style="width:100%;height:auto;display:block" role="img" aria-label="Cell diagram">${inner}</svg>
-    <div id="orgInfo" style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px"></div></div>`;
-    const info=()=>{ const o=ORGANELLES[selected]||ORGANELLES["Nucleus"]; $("#orgInfo").innerHTML=`<h4 style="margin:0 0 4px">${esc(selected)}</h4><p style="margin:0 0 4px"><b>${esc(o.f)}</b></p><p style="margin:0;color:var(--ink2)">${esc(o.d)}</p>`; S.setData([["Cell type",t,""],["Selected",selected,""],["Function",o.f,""]]); };
+    <div class="org-info" style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px"></div></div>`;
+    const info=()=>{ const o=ORGANELLES[selected]||ORGANELLES["Nucleus"]; S.wideEl.querySelector(".org-info").innerHTML=`<h4 style="margin:0 0 4px">${esc(selected)}</h4><p style="margin:0 0 4px"><b>${esc(o.f)}</b></p><p style="margin:0;color:var(--ink2)">${esc(o.d)}</p>`; S.setData([["Cell type",t,""],["Selected",selected,""],["Function",o.f,""]]); };
     $$(".org",S.wideEl).forEach(g=>{ const pick=()=>{ selected=g.dataset.name; info(); }; g.addEventListener("click",pick); g.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(); } }); });
     info();
   }
@@ -2401,14 +2825,14 @@ SIMS.periodic=function(S){
     cells+=`<div style="grid-column:1/4;font-family:var(--mono);font-size:9.5px;color:var(--ink2);align-self:center">↳ Actinides</div>`;
     for(let z=89;z<=103;z++)cells+=cellHTML(ELEMENTS[z-1]);
     S.wideEl.innerHTML=`<div class="panel" style="margin-top:14px"><h3>Periodic table — 118 elements</h3>
-    <div style="display:grid;grid-template-columns:repeat(18,1fr);gap:3px" id="ptGrid">${cells}</div>
+    <div style="display:grid;grid-template-columns:repeat(18,1fr);gap:3px">${cells}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">${Object.entries(CATNAMES).map(([k,v])=>`<span class="chip" style="border-color:${CATCOLORS[k]};color:var(--ink)"><span style="display:inline-block;width:8px;height:8px;background:${CATCOLORS[k]};border-radius:2px;margin-right:5px"></span>${v}</span>`).join("")}</div>
-    <div id="elDetail" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"></div></div>`;
+    <div class="el-detail" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"></div></div>`;
     $$(".el-cell",S.wideEl).forEach(b=>b.addEventListener("click",()=>{ selected=ELEMENTS[+b.dataset.z-1]; detail(); }));
     applyFilter(); detail();
   }
   function detail(){ const e=selected; const shells=shellCounts(e.z);
-    $("#elDetail").innerHTML=`<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+    S.wideEl.querySelector(".el-detail").innerHTML=`<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
      <div style="background:${CATCOLORS[e.cat]}22;border:2px solid ${CATCOLORS[e.cat]};border-radius:10px;padding:14px 18px;text-align:center;min-width:110px"><div class="mono" style="font-size:12px">${e.z}</div><div style="font-size:34px;font-weight:700">${e.sym}</div><div>${e.name}</div><div class="mono" style="font-size:12px">${e.mass}</div></div>
      <div style="flex:1;min-width:230px"><p style="margin:2px 0"><b>Atomic number (protons):</b> ${e.z}</p>
      <p style="margin:2px 0"><b>Atomic mass:</b> ${e.mass} u</p>
@@ -2655,11 +3079,11 @@ SIMS.sorting=function(S){
   S.addButtons([{label:"Shuffle",fn:()=>shuffle()},{label:"▶ Sort",fn:()=>startSort()},{label:"Step",fn:()=>{ if(!gen)startSort(true); stepOnce(); S.draw(); }}]);
   const graph=S.dataExtraEl; const note=mkEl("p",null,""); note.style.cssText="font-size:13px;color:var(--ink2)"; graph.appendChild(note);
   let arr=[], gen=null, cmp=0, swp=0, done=false, timer=null, marks={};
-  function shuffle(){ stopTimer(); arr=Array.from({length:P.n},()=>0.06+Math.random()*0.94); gen=null; cmp=0; swp=0; done=false; marks={}; refreshData(); S.draw(); }
+  function shuffle(){ stopTimer(); const rnd=S.compareSeed!=null?seededRandom(S.compareSeed+P.n*7919):Math.random; arr=Array.from({length:P.n},()=>0.06+rnd()*0.94); gen=null; cmp=0; swp=0; done=false; marks={}; refreshData(); S.draw(); }
   function stopTimer(){ if(timer){ clearInterval(timer); timer=null; } }
   onCleanup(stopTimer);
   S.onParam=function(k){ if(k==="n")shuffle(); };
-  S.resetFn=shuffle;
+  S.resetFn=shuffle; S.compareFresh=shuffle; S.compareRun=()=>startSort();
   function* bubble(a){ const n=a.length; for(let i=0;i<n;i++)for(let j=0;j<n-1-i;j++){ cmp++; marks={a:j,b:j+1}; yield; if(a[j]>a[j+1]){ [a[j],a[j+1]]=[a[j+1],a[j]]; swp++; yield; } } }
   function* selection(a){ const n=a.length; for(let i=0;i<n;i++){ let m=i; for(let j=i+1;j<n;j++){ cmp++; marks={a:j,b:m}; yield; if(a[j]<a[m])m=j; } if(m!==i){ [a[i],a[m]]=[a[m],a[i]]; swp++; yield; } } }
   function* insertion(a){ const n=a.length; for(let i=1;i<n;i++){ let j=i; while(j>0){ cmp++; marks={a:j,b:j-1}; yield; if(a[j-1]>a[j]){ [a[j-1],a[j]]=[a[j],a[j-1]]; swp++; j--; yield; } else break; } } }
@@ -2738,7 +3162,7 @@ SIMS.pathfinding=function(S){
   }
   function stopTimer(){ if(timer){clearInterval(timer);timer=null;} }
   onCleanup(stopTimer);
-  function maze(){ dims(); walls.clear(); for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ if(Math.random()<0.27&&!(x===start.x&&y===start.y)&&!(x===goal.x&&y===goal.y))walls.add(key(x,y)); } visited=[]; path=[]; S.draw(); }
+  function maze(){ dims(); walls.clear(); const rnd=S.compareSeed!=null?seededRandom(S.compareSeed):Math.random; for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ if(rnd()<0.27&&!(x===start.x&&y===start.y)&&!(x===goal.x&&y===goal.y))walls.add(key(x,y)); } visited=[]; path=[]; S.draw(); }
   function cellOf(e){ const r=S.cv.getBoundingClientRect(); return {x:Math.floor((e.clientX-r.left)/CELL), y:Math.floor((e.clientY-r.top)/CELL)}; }
   S.cv.addEventListener("pointerdown",e=>{ painting=true; S.cv.setPointerCapture(e.pointerId); paint(e); });
   S.cv.addEventListener("pointermove",e=>{ if(painting)paint(e); });
@@ -2750,6 +3174,7 @@ SIMS.pathfinding=function(S){
     else if(P.brush==="goal"){ goal=c; walls.delete(key(c.x,c.y)); }
     S.draw(); }
   S.resetFn=function(){ stopTimer(); visited=[]; vset=new Set(); path=[]; S.draw(); };
+  S.compareFresh=maze; S.compareRun=()=>runSearch();
   S.draw=function(){ dims(); const {ctx}=S; const C=themeColors(); ctx.clearRect(0,0,S.W,S.H);
     for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ const k=key(x,y);
       ctx.fillStyle=walls.has(k)?C.ink:vset.has(k)?"rgba(79,157,216,0.35)":C.panel2; ctx.fillRect(x*CELL+0.5,y*CELL+0.5,CELL-1,CELL-1); }
@@ -2832,10 +3257,10 @@ function labAxes(S,xmin,xmax,ymin,ymax,padL){
 }
 function curve(ctx,pts,col,w,dash){ if(pts.length<2)return; ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.strokeStyle=col; ctx.lineWidth=w||2; if(dash)ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); }
 function dotAt(ctx,x,y,r,col){ ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=col;ctx.fill(); }
-function labLabel(ctx,txt,x,y,col,align){ ctx.font="11px IBM Plex Mono"; ctx.fillStyle=col; ctx.textAlign=align||"left"; ctx.fillText(txt,x,y); ctx.textAlign="left"; }
+function labLabel(ctx,txt,x,y,col,align){ ctx.font="11px IBM Plex Mono"; ctx.fillStyle=col; ctx.textAlign=align||"left"; ctx.fillText(txt,Math.round(x),Math.round(y)); ctx.textAlign="left"; }
 function recordSample(S,obj){ S.samples.push(obj); if(S.samples.length>600)S.samples.shift(); if(S.refreshSamples)S.refreshSamples(); }
 const QUALITY_N={low:0.45,medium:0.75,high:1};
-function qualityScale(){ return QUALITY_N[window.SANDBOX_QUALITY||"high"]||1; }
+function qualityScale(){ const q=QUALITY_N[window.SANDBOX_QUALITY||"high"]||1; return window.__SANDBOX_COMPARE?q*0.65:q; }
 function learnStd(id,quick,deep,equations,assumptions,tryThis,mistakes){ LEARN[id]={quick,deep,equations,assumptions,try:tryThis,mistakes}; }
 
 
@@ -2862,6 +3287,7 @@ SIMS["free-fall"]=function(S){ const P=S.params;
     ctx.strokeStyle=C.line; for(let m=0;m<=P.h0;m+=Math.max(10,Math.round(P.h0/8/10)*10)){ const yy=gy-m*sc; ctx.beginPath();ctx.moveTo(x-90,yy);ctx.lineTo(x+150,yy);ctx.stroke(); labLabel(ctx,m+" m",x-128,yy+3,C.ink3); }
     ctx.strokeStyle=C.ink2; ctx.lineWidth=2; ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();
     ctx.strokeStyle=C.ink3; ctx.setLineDash([4,4]); ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,gy);ctx.stroke(); ctx.setLineDash([]);
+    S._view={gy,sc,x};
     dotAt(ctx,x,y,9+Math.min(10,P.mass*0.25),C.accent);
     if(st.v<-0.1) arrow(ctx,x+26,y,x+26,y+Math.min(70,Math.abs(st.v)*1.6),C.bad,2.4);
     labLabel(ctx,"v = "+fmt(Math.abs(st.v),1)+" m/s",x+34,y+4,C.ink2);
@@ -2869,6 +3295,12 @@ SIMS["free-fall"]=function(S){ const P=S.params;
     S.setData([["Time",fmt(st.t,2),"s"],["Height",fmt(st.y,1),"m"],["Speed",fmt(Math.abs(st.v),2),"m/s"],["Acceleration",fmt(P.g-(P.dragk/P.mass)*st.v*st.v,2),"m/s²"],["Vacuum fall time",fmt(tVac,2),"s"],["Vacuum impact speed",fmt(vVac,1),"m/s"],["Terminal velocity",isFinite(vt)?fmt(vt,1):"∞ (no drag)","m/s"],["KE",fmt(0.5*P.mass*st.v*st.v,0),"J"],["PE",fmt(P.mass*P.g*st.y,0),"J"]]);
     drawLineGraph(graph,[hist.y,hist.v],["height m","speed m/s"],[C.accent,C.ink2]);
   };
+  S.ghostState=()=>({y:st.y,mass:P.mass});
+  S.drawGhostHook=(g,ctx,W,H,col)=>{ if(!S._view)return; const {gy,sc,x}=S._view;
+    ctx.save(); ctx.globalAlpha=0.55; ctx.beginPath();
+    ctx.arc(x+44,gy-g.y*sc,9+Math.min(10,g.mass*0.25),0,7); ctx.fillStyle=col; ctx.fill();
+    ctx.globalAlpha=0.8; ctx.strokeStyle=col; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(x+44,gy); ctx.lineTo(x+44,gy-g.y*sc); ctx.stroke(); ctx.restore(); };
   S.setRunning(true);
 };
 learnStd("free-fall","Drop something and gravity accelerates it at g every second — in a vacuum, a hammer and a feather land together because mass cancels out of the acceleration.",
@@ -4108,19 +4540,29 @@ SIMS.heart=function(S){ const P=S.params;
     const cx=W/2,cy=H/2,s=Math.min(W,H)*0.0034;
     const atrial=phase<0.18, vent=phase>=0.18&&phase<0.55, relax=phase>=0.55;
     const squeeze=vent?1-0.14*Math.sin((phase-0.18)/0.37*Math.PI):atrial?1-0.05*Math.sin(phase/0.18*Math.PI):1;
-    const chamber=(x,y,w,h,col,label,active)=>{ ctx.beginPath();ctx.ellipse(cx+x*s*squeeze,cy+y*s,w*s*squeeze,h*s,0,0,7);
+    const chamber=(x,y,w,h,col,label,active)=>{ const px=Math.round(cx+x*s),py=Math.round(cy+y*s);
+      ctx.beginPath();ctx.ellipse(px,py,w*s*squeeze,h*s*(2-squeeze)/1,0,0,7);
       ctx.fillStyle=col;ctx.globalAlpha=active?0.85:0.45;ctx.fill();ctx.globalAlpha=1;
-      ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.stroke(); labLabel(ctx,label,cx+x*s-24,cy+y*s+4,"#fff"); };
+      ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.stroke();
+      ctx.font="600 11px IBM Plex Mono";ctx.fillStyle="#fff";ctx.textAlign="center";
+      ctx.fillText(label,px,py+4);ctx.textAlign="left"; };
     chamber(-52,-58,42,34,"#4f7fc1","R atrium",atrial);
     chamber(52,-58,42,34,"#c14f4f","L atrium",atrial);
     chamber(-50,32,44,62,"#4f7fc1","R ventricle",vent);
     chamber(50,32,44,62,"#c14f4f","L ventricle",vent);
-    arrow(ctx,cx-52*s,cy-128*s,cx-52*s,cy-94*s,"#4f7fc1",3); labLabel(ctx,"from body (veins)",cx-52*s-46,cy-132*s,C.ink3);
-    arrow(ctx,cx+52*s,cy-94*s,cx+52*s,cy-128*s,"#c14f4f",3); labLabel(ctx,"to body (aorta)",cx+52*s-40,cy-132*s,C.ink3);
+    arrow(ctx,Math.round(cx-52*s),Math.round(cy-128*s),Math.round(cx-52*s),Math.round(cy-94*s),"#4f7fc1",3);
+    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";
+    ctx.fillText("from body (veins)",Math.round(cx-52*s),Math.round(cy-136*s));
+    arrow(ctx,Math.round(cx+52*s),Math.round(cy-94*s),Math.round(cx+52*s),Math.round(cy-128*s),"#c14f4f",3);
+    ctx.fillStyle=C.ink3;ctx.fillText("to body (aorta)",Math.round(cx+52*s),Math.round(cy-136*s));
+    ctx.textAlign="left";
     const stage=atrial?"1–2 · Atria contract, filling ventricles":vent?"3 · Ventricles contract, blood ejected":"4 · Relaxation, chambers refill";
-    labLabel(ctx,stage,14,22,C.ink2);
+    const pillW=Math.min(318,W-16);
+    ctx.fillStyle=C.panel;ctx.globalAlpha=0.88;ctx.fillRect(8,H-30,pillW,22);ctx.globalAlpha=1;
+    ctx.strokeStyle=C.line;ctx.lineWidth=1;ctx.strokeRect(8,H-30,pillW,22);
+    labLabel(ctx,stage,16,H-15,C.ink2);
     const co=P.bpm*P.stroke/1000;
-    S.setData([["Heart rate",P.bpm,"bpm"],["Stroke volume",P.stroke,"mL"],["Cardiac output",fmt(co,2),"L/min"],["Cycle length",fmt(60/P.bpm,2),"s"],["Beats counted",beats,""],["Phase",stage.split("·")[1]||stage,""],["Model type","Simplified visualization",""]]);
+    S.setData([["Heart rate",P.bpm,"bpm"],["Stroke volume",P.stroke,"mL"],["Cardiac output",fmt(co,2),"L/min"],["Cycle length",fmt(60/P.bpm,2),"s"],["Beats counted",beats,""],["Phase",atrial?"Atria":vent?"Ventricles":"Relaxation",""],["Model type","Simplified visualization",""]]);
   };
   S.setRunning(true);
 };
@@ -4152,7 +4594,7 @@ SIMS.respiratory=function(S){ const P=S.params;
       ctx.strokeStyle=C.ink2;ctx.lineWidth=1.8;ctx.stroke(); });
     ctx.strokeStyle=C.accent;ctx.lineWidth=3;ctx.beginPath();
     ctx.arc(cx,H*0.88,W*0.3,Math.PI*(1.15+0.1*f),Math.PI*(1.85-0.1*f));ctx.stroke();
-    labLabel(ctx,"diaphragm",cx-30,H*0.97,C.accent);
+    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.accent;ctx.textAlign="center";ctx.fillText("diaphragm",Math.round(cx),Math.round(H*0.97));ctx.textAlign="left";
     arrow(ctx,cx+34,top+4,cx+34,top+(inhale?44:-30)+34,inhale?"#4f9dd8":C.ink3,2.6);
     labLabel(ctx,inhale?"inhale: O₂ in":"exhale: CO₂ out",cx+44,top+30,C.ink2);
     const minute=P.rate*P.tidal/1000, alveolar=P.rate*Math.max(0,P.tidal-P.dead)/1000;
@@ -4182,7 +4624,7 @@ SIMS.neuron=function(S){ const P=S.params;
     for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+0.4;
       ctx.beginPath();ctx.moveTo(x0,cy);ctx.quadraticCurveTo(x0+Math.cos(a)*46,cy+Math.sin(a)*46,x0+Math.cos(a)*78,cy+Math.sin(a)*70);ctx.stroke(); }
     ctx.beginPath();ctx.arc(x0,cy,30,0,7);ctx.fillStyle="#b07fd4";ctx.globalAlpha=0.5;ctx.fill();ctx.globalAlpha=1;ctx.stroke();
-    labLabel(ctx,"dendrites + cell body",x0-58,cy+96,C.ink3);
+    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";ctx.fillText("dendrites + cell body",Math.round(x0),Math.round(cy+96));ctx.textAlign="left";
     const speed=0.25+P.myelin*1.5, prog=clamp((t-lastFire)*speed/1.6,0,1);
     const firing=P.stim>=0.6&&!P.block;
     const segs=7;
@@ -4193,7 +4635,7 @@ SIMS.neuron=function(S){ const P=S.params;
     for(let i=0;i<4;i++){ const a=-0.7+i*0.45;
       ctx.beginPath();ctx.moveTo(x1,cy);ctx.quadraticCurveTo(x1+22,cy+Math.sin(a)*30,x1+40,cy+Math.sin(a)*52);ctx.stroke();
       dotAt(ctx,x1+40,cy+Math.sin(a)*52,5,C.accent); }
-    labLabel(ctx,"axon terminals",x1-16,cy+84,C.ink3);
+    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";ctx.fillText("axon terminals",Math.round(x1),Math.round(cy+84));ctx.textAlign="left";
     if(firing&&prog<1){ const px=x0+34+(x1-x0-70)*prog;
       dotAt(ctx,px,cy,11,C.accent);
       ctx.strokeStyle=C.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,cy,18,0,7);ctx.globalAlpha=0.5;ctx.stroke();ctx.globalAlpha=1; }
@@ -4236,7 +4678,8 @@ SIMS.brain=function(S){ const P=S.params;
       labLabel(ctx,REGIONS[i][0].split(" ")[0],cx+s[0]*sc-24,cy+s[1]*sc+4,i===sel?"#fff":C.ink2); });
     labLabel(ctx,"side view · front of head is left",14,20,C.ink3);
     const r=REGIONS[sel];
-    S.dataExtraEl.innerHTML=`<div class="trythis"><b>${esc(r[0].toUpperCase())}</b><p style="margin:4px 0 0;color:var(--ink2)">${esc(r[1])}</p><p style="margin:6px 0 0;color:var(--ink3);font-size:13px">Related: ${esc(r[2])}</p></div>`;
+    if(S._brainSel!==sel){ S._brainSel=sel;
+      S.dataExtraEl.innerHTML=`<div class="trythis"><b>${esc(r[0].toUpperCase())}</b><p style="margin:4px 0 0;color:var(--ink2)">${esc(r[1])}</p><p style="margin:6px 0 0;color:var(--ink3);font-size:13px">Related: ${esc(r[2])}</p></div>`; }
     S.setData([["Region",r[0],""],["Main role",r[2],""],["Model type","Simplified map",""]]);
   };
 };
@@ -4452,7 +4895,7 @@ SIMS.searching=function(S){ const P=S.params;
   S.addSlider("targetPct",{label:"Target position",min:0,max:100,step:1,val:72,unit:"%"});
   S.addButtons([{label:"Run search",fn:()=>run()},{label:"New sorted array",fn:()=>build()}]);
   let arr=[],steps=[],stepIdx=0,timer=null,found=-1;
-  function build(){ arr=[];let v=2;for(let i=0;i<P.n;i++){v+=1+Math.floor(Math.random()*6);arr.push(v);} steps=[];found=-1;S.draw(); }
+  function build(){ arr=[];let v=2;const rnd=S.compareSeed!=null?seededRandom(S.compareSeed+P.n*104729):Math.random; for(let i=0;i<P.n;i++){v+=1+Math.floor(rnd()*6);arr.push(v);} steps=[];found=-1;S.draw(); }
   function run(){ if(timer)clearInterval(timer); steps=[];found=-1;
     const ti=clamp(Math.round(P.targetPct/100*(arr.length-1)),0,arr.length-1),target=arr[ti];
     if(P.algo==="linear"){ for(let i=0;i<arr.length;i++){steps.push(i);if(arr[i]===target){found=i;break;}} }
@@ -4472,7 +4915,7 @@ SIMS.searching=function(S){ const P=S.params;
         S.showMsg("Found "+target+" at index "+found+" in "+steps.length+" comparisons.",4500);} },Math.max(24,420/steps.length));
     onCleanup(()=>{if(timer)clearInterval(timer);});
   }
-  S.resetFn=build; build();
+  S.resetFn=build; S.compareFresh=build; S.compareRun=()=>run(); build();
   S.transport=false;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const max=arr[arr.length-1]||1,bw=(W-40)/arr.length,base=H-46;
