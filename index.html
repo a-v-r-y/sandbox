@@ -166,12 +166,14 @@ select.sel{background:var(--panel);border:1px solid var(--line2);border-radius:8
 .exp-top .sp{flex:1}
 .stage-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
 .stage-wrap:fullscreen{background:var(--bg)}
-.stage{position:relative;background:
+.stage{position:relative;padding-top:26px;background:
   linear-gradient(var(--grid) 1px,transparent 1px),
   linear-gradient(90deg,var(--grid) 1px,transparent 1px),
   var(--panel2);background-size:36px 36px}
 .stage canvas{display:block;width:100%;touch-action:none}
-.stage .badge{position:absolute;top:10px;left:12px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink3);text-transform:uppercase;pointer-events:none}
+.el-name{display:block}
+@media (max-width:640px){.el-name{display:none}}
+.stage .badge{position:absolute;top:7px;left:12px;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink3);text-transform:uppercase;pointer-events:none}
 .stage .msg{position:absolute;inset:auto 12px 12px auto;background:var(--panel);border:1px solid var(--good);color:var(--good);font-family:var(--mono);font-size:12.5px;padding:7px 12px;border-radius:8px;display:none}
 .transport{display:flex;gap:6px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
 .transport .tbtn{min-width:40px;height:36px;padding:0 12px;border:1px solid var(--line2);background:var(--panel2);border-radius:7px;font-weight:600;font-size:13px;color:var(--ink)}
@@ -1758,8 +1760,8 @@ SIMS.gravity=function(S){
     if(sel){ accel(); const F=Math.hypot(sel.ax,sel.ay)*sel.m;
       S.setData([["Bodies",bodies.length,""],["Selected mass",fmt(sel.m,0),""],["Speed",fmt(Math.hypot(sel.vx,sel.vy),2),"u/s"],["Acceleration",fmt(Math.hypot(sel.ax,sel.ay),3),"u/s²"],["Net force on it",fmt(F,1),"units"],["Total bodies KE",fmt(bodies.reduce((t,b)=>t+0.5*b.m*(b.vx*b.vx+b.vy*b.vy),0),0),"units"]]); }
     else S.setData([["Bodies","0",""]]); }
-  function toWorld(e){ const r=S.cv.getBoundingClientRect(); return { x:(e.clientX-r.left-S.W/2)/P.zoom, y:(e.clientY-r.top-S.H/2)/P.zoom }; }
-  function pick(w){ let best=null,bd=1e9; bodies.forEach(b=>{ const d=Math.hypot(b.x-w.x,b.y-w.y); if(d<Math.max(b.r+6,14)/P.zoom+6&&d<bd){bd=d;best=b;} }); return best; }
+  function toWorld(e){ const r=S.cv.getBoundingClientRect(), z=S._ez||P.zoom; return { x:(e.clientX-r.left-S.W/2)/z, y:(e.clientY-r.top-S.H/2)/z }; }
+  function pick(w){ let best=null,bd=1e9; const z=S._ez||P.zoom; bodies.forEach(b=>{ const d=Math.hypot(b.x-w.x,b.y-w.y); if(d<Math.max(b.r+6,14)/z+6&&d<bd){bd=d;best=b;} }); return best; }
   S.cv.addEventListener("pointerdown",e=>{ const w=toWorld(e); const b=pick(w); if(b){ selected=b; dragInfo={body:b,start:w,origV:{x:b.vx,y:b.vy}}; S.cv.setPointerCapture(e.pointerId); } });
   S.cv.addEventListener("pointermove",e=>{ if(!dragInfo)return; const w=toWorld(e);
     if(P.dragmode==="move"){ dragInfo.body.x=w.x; dragInfo.body.y=w.y; dragInfo.body.trail.length=0; }
@@ -1768,11 +1770,15 @@ SIMS.gravity=function(S){
     if(P.dragmode==="launch"){ dragInfo.body.vx=(w.x-dragInfo.body.x)*0.9; dragInfo.body.vy=(w.y-dragInfo.body.y)*0.9; }
     dragInfo=null; if(!S.running)S.draw(); });
   S.draw=function(){ const {ctx,W,H}=S, C=themeColors(); ctx.clearRect(0,0,W,H);
-    const X=x=>W/2+x*P.zoom, Y=y=>H/2+y*P.zoom;
+    let extX=1,extY=1; bodies.forEach(b=>{ extX=Math.max(extX,Math.abs(b.x)+b.r+8); extY=Math.max(extY,Math.abs(b.y)+b.r+8); });
+    const fitZ=Math.min(P.zoom,(W/2-14)/extX,(H/2-14)/extY);
+    if(S._ez==null||fitZ<S._ez)S._ez=fitZ; else S._ez+=(fitZ-S._ez)*0.05;
+    const ez=S._ez, X=x=>W/2+x*ez, Y=y=>H/2+y*ez;
     bodies.forEach(b=>{ if(b.trail.length>1){ ctx.beginPath(); b.trail.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1]))); ctx.strokeStyle=b.col; ctx.globalAlpha=0.4; ctx.lineWidth=1.2; ctx.stroke(); ctx.globalAlpha=1; } });
-    bodies.forEach(b=>{ ctx.beginPath(); ctx.arc(X(b.x),Y(b.y),Math.max(2.5,b.r*P.zoom*0.8),0,7); ctx.fillStyle=b.col; ctx.fill(); if(b===selected){ ctx.beginPath(); ctx.arc(X(b.x),Y(b.y),Math.max(2.5,b.r*P.zoom*0.8)+4,0,7); ctx.strokeStyle=C.ink; ctx.lineWidth=1.4; ctx.stroke(); arrow(ctx,X(b.x),Y(b.y),X(b.x)+b.vx*22,Y(b.y)+b.vy*22,C.ink,1.6); } });
+    bodies.forEach(b=>{ ctx.beginPath(); ctx.arc(X(b.x),Y(b.y),Math.max(2.5,b.r*ez*0.8),0,7); ctx.fillStyle=b.col; ctx.fill(); if(b===selected){ ctx.beginPath(); ctx.arc(X(b.x),Y(b.y),Math.max(2.5,b.r*ez*0.8)+4,0,7); ctx.strokeStyle=C.ink; ctx.lineWidth=1.4; ctx.stroke();
+      arrow(ctx,X(b.x),Y(b.y),Math.max(12,Math.min(W-12,X(b.x)+b.vx*22)),Math.max(12,Math.min(H-12,Y(b.y)+b.vy*22)),C.ink,1.6); } });
     if(dragInfo&&P.dragmode==="launch"&&dragInfo.now){ arrow(ctx,X(dragInfo.body.x),Y(dragInfo.body.y),X(dragInfo.now.x),Y(dragInfo.now.y),C.accent,2); }
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText(bodies.length+" bodies · click one to inspect · drag to "+(P.dragmode==="move"?"move":"launch"),10,18);
+    captionPill(ctx,bodies.length+" bodies · click one to inspect · drag to "+(P.dragmode==="move"?"move":"launch")+(ez<P.zoom-0.01?" · auto-fit":""),10,20,C,W-20);
     if(!bodies.length) S.setData([["Bodies","0",""]]);
   };
   presetTwo(); S.setRunning(true);
@@ -1820,27 +1826,42 @@ SIMS.pendulum=function(S){
         const nt=rk4([twin.t1,twin.w1,twin.t2,twin.w2],h); [twin.t1,twin.w1,twin.t2,twin.w2]=nt; }
       st.time+=h; }
     if(P.mode==="simple"){ if(st._pv!==undefined&&st._pv<0&&st.vy>=0){} const prev=st._pt1; if(prev!==undefined&&prev<0&&st.t1>=0&&st.w1>0){ measured.period=measured.lastCross?st.time-measured.lastCross:0; measured.lastCross=st.time; } st._pt1=st.t1; }
-    const px=S.W/2+ (P.L1*Math.sin(st.t1)+P.L2*Math.sin(st.t2))*100, py=90+(P.L1*Math.cos(st.t1)+P.L2*Math.cos(st.t2))*100;
-    st.trail.push([px,py]); if(st.trail.length>260)st.trail.shift();
+    st.trail.push([P.L1*Math.sin(st.t1)+(P.mode==="simple"?0:P.L2*Math.sin(st.t2)),P.L1*Math.cos(st.t1)+(P.mode==="simple"?0:P.L2*Math.cos(st.t2))]);
+    if(st.trail.length>260)st.trail.shift();
     const en=energies(st); hist.ke.push(en.ke); hist.pe.push(en.pe); hist.e.push(en.ke+en.pe); if(hist.ke.length>240){hist.ke.shift();hist.pe.shift();hist.e.shift();}
     const T=2*Math.PI*Math.sqrt(P.L1/P.gravity);
     S.setData([["θ₁",fmt(st.t1*180/Math.PI,1),"°"],["ω₁",fmt(st.w1,2),"rad/s"],["θ₂ (double)",P.mode==="simple"?"—":fmt(st.t2*180/Math.PI,1),"°"],["Period (small-angle)",fmt(T,2),"s"],["Period (measured)",measured.period?fmt(measured.period,2):"—","s"],["Kinetic energy",fmt(en.ke,2),"J"],["Potential energy",fmt(en.pe,2),"J"],["Total energy",fmt(en.ke+en.pe,2),"J"],["Time",fmt(st.time,1),"s"]]);
   };
+  const pendView=(W,H,reach,bobR)=>{ const m=bobR+12; return {ox:W/2,oy:H/2,sc:Math.min((W/2-m)/reach,(H/2-m)/reach)}; };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const ox=W/2, oy=54, sc=100;
-    ctx.fillStyle=C.ink2; ctx.fillRect(ox-70,oy-8,140,5);
+    const reach=P.mode==="simple"?P.L1:P.L1+P.L2, bobR=9+P.mass*1.6;
+    const {ox,oy,sc}=pendView(W,H,reach,bobR); S._view={ox,oy,sc,reach,bobR};
+    ctx.beginPath(); ctx.arc(ox,oy,reach*sc,0,7); ctx.strokeStyle=C.line; ctx.setLineDash([4,5]); ctx.lineWidth=1; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=C.ink2; ctx.fillRect(ox-Math.min(70,W*0.2),oy-8,Math.min(140,W*0.4),5);
     const drawP=(s,col,alpha)=>{ const x1=ox+P.L1*Math.sin(s.t1)*sc, y1=oy+P.L1*Math.cos(s.t1)*sc;
       ctx.globalAlpha=alpha; ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(x1,y1); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke();
       ctx.beginPath(); ctx.arc(x1,y1,9+P.mass*1.6,0,7); ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1;
       if(P.mode!=="simple"){ const x2=x1+P.L2*Math.sin(s.t2)*sc, y2=y1+P.L2*Math.cos(s.t2)*sc; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.beginPath(); ctx.arc(x2,y2,8+P.mass*1.4,0,7); ctx.fill(); }
       return [x1,y1]; };
     if(P.mode==="twin") drawP(twin,C.ink3,0.45);
-    if(st.trail.length>1&&P.mode!=="simple"){ ctx.beginPath(); st.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.strokeStyle=C.accent; ctx.globalAlpha=0.5; ctx.lineWidth=1.2; ctx.stroke(); ctx.globalAlpha=1; }
+    if(st.trail.length>1&&P.mode!=="simple"){ ctx.beginPath(); st.trail.forEach((p,i)=>i?ctx.lineTo(ox+p[0]*sc,oy+p[1]*sc):ctx.moveTo(ox+p[0]*sc,oy+p[1]*sc)); ctx.strokeStyle=C.accent; ctx.globalAlpha=0.5; ctx.lineWidth=1.2; ctx.stroke(); ctx.globalAlpha=1; }
     drawP(st,C.accent,1);
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono";
-    ctx.fillText(P.mode==="simple"?"Simple pendulum — energy graph below the stage":P.mode==="twin"?"Twin mode: the ghost starts 0.5° apart. Watch them divorce.":"Double pendulum — chaotic for large angles",10,18);
+    captionPill(ctx,P.mode==="simple"?"Simple pendulum — energy graph below the stage":P.mode==="twin"?"Twin mode: the ghost starts 0.5° apart. Watch them divorce.":"Double pendulum — chaotic for large angles",10,20,C,W-20);
     drawLineGraph(graph,[hist.ke,hist.pe,hist.e],["KE","PE","E total"],[C.accent,C.ink2,C.good]);
   };
+  S.ghostState=()=>({mode:P.mode,L1:P.L1,L2:P.L2,mass:P.mass,t1:st.t1,t2:st.t2,trail:st.trail.slice(-180)});
+  S.drawGhostHook=(g,ctx,W,H,col)=>{ if(!S._view)return;
+    const gReach=g.mode==="simple"?g.L1:g.L1+g.L2;
+    const sc=Math.min(S._view.sc,pendView(W,H,Math.max(gReach,0.01),9+g.mass*1.6).sc), ox=W/2, oy=H/2;
+    ctx.save(); ctx.globalAlpha=0.55; ctx.strokeStyle=col; ctx.fillStyle=col;
+    if(g.trail.length>1&&g.mode!=="simple"){ ctx.beginPath(); g.trail.forEach((pt,i)=>i?ctx.lineTo(ox+pt[0]*sc,oy+pt[1]*sc):ctx.moveTo(ox+pt[0]*sc,oy+pt[1]*sc)); ctx.lineWidth=1.2; ctx.stroke(); }
+    const x1=ox+g.L1*Math.sin(g.t1)*sc,y1=oy+g.L1*Math.cos(g.t1)*sc;
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(x1,y1); ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x1,y1,9+g.mass*1.6,0,7); ctx.fill();
+    if(g.mode!=="simple"){ const x2=x1+g.L2*Math.sin(g.t2)*sc,y2=y1+g.L2*Math.cos(g.t2)*sc;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x2,y2,8+g.mass*1.4,0,7); ctx.fill(); }
+    ctx.restore(); };
   S.setRunning(true);
 };
 LEARN.pendulum={quick:"A pendulum's period depends only on its length and gravity — not its mass or (for small swings) its amplitude. Chain two pendulums together and the motion becomes chaotic: deterministic, but unpredictable in practice.",
@@ -1873,8 +1894,12 @@ SIMS.spring=function(S){
     S.setData([["Displacement x",fmt(st.x-xeq,3),"m"],["Velocity",fmt(st.v,2),"m/s"],["Acceleration",fmt((-P.k*(st.x-xeq)-P.damping*st.v)/P.mass,2),"m/s²"],["Equilibrium stretch",fmt(xeq,3),"m"],["Period T = 2π√(m/k)",fmt(2*Math.PI*Math.sqrt(P.mass/P.k),2),"s"],["Frequency",fmt(1/(2*Math.PI)*Math.sqrt(P.k/P.mass),2),"Hz"],["Kinetic energy",fmt(ke,2),"J"],["Spring PE (re eq.)",fmt(spe,2),"J"]]);
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const xeq=P.mass*P.gravity/P.k, cx=W/2, topY=34, sc=120;
-    const natLen=0.8; const ext=natLen+st.x; const massY=topY+ext*sc;
+    const xeq=P.mass*P.gravity/P.k, cx=W/2, natLen=0.8;
+    const amp=Math.abs(P.disp-xeq), lo=Math.min(xeq-amp,st.x), hi=Math.max(xeq+amp,st.x);
+    const span=(natLen+hi)-Math.min(0,natLen+lo);
+    const sc=Math.min(120,(H-84)/Math.max(span,0.1));
+    const topY=44-Math.min(0,natLen+lo)*sc;
+    const ext=natLen+st.x; const massY=topY+ext*sc;
     ctx.fillStyle=C.ink2; ctx.fillRect(cx-90,topY-8,180,6);
     ctx.beginPath(); const coils=14, sw=26; ctx.moveTo(cx,topY);
     for(let i=1;i<coils;i++){ const y=topY+(massY-topY-14)*i/coils; ctx.lineTo(cx+(i%2?sw:-sw)*(i>0&&i<coils-1?1:0.2),y); }
@@ -1883,8 +1908,10 @@ SIMS.spring=function(S){
     ctx.fillStyle="#fff"; ctx.font="bold 12px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText(fmt(P.mass,1)+" kg",cx,massY+5); ctx.textAlign="left";
     const eqY=topY+(natLen+xeq)*sc;
     ctx.setLineDash([4,4]); ctx.strokeStyle=C.good; ctx.beginPath(); ctx.moveTo(cx-120,eqY); ctx.lineTo(cx+120,eqY); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle=C.good; ctx.font="11px IBM Plex Mono"; ctx.fillText("equilibrium (mg/k stretch)",cx+126,eqY+4);
-    ctx.fillStyle=C.ink3; ctx.fillText("Vertical spring — displacement measured from equilibrium",10,18);
+    ctx.fillStyle=C.good; ctx.font="11px IBM Plex Mono";
+    const eqTxt="equilibrium (mg/k stretch)", eqW=ctx.measureText(eqTxt).width;
+    ctx.fillText(eqTxt,cx+mw/2+10+eqW<=W-10?cx+mw/2+10:10,Math.min(H-6,eqY+16));
+    captionPill(ctx,"Vertical spring — displacement from equilibrium",10,20,C,W-20);
     drawLineGraph(graph,[hist.ke,hist.spe,hist.e],["KE","Spring PE","KE+PE"],[C.accent,C.ink2,C.good]);
   };
   S.setRunning(true);
@@ -1922,18 +1949,19 @@ SIMS.collision=function(S){
       const v1=a.v,v2=b.v,m1=a.m,m2=b.m,e=P.e;
       a.v=((m1-e*m2)*v1+(1+e)*m2*v2)/(m1+m2); b.v=((m2-e*m1)*v2+(1+e)*m1*v1)/(m1+m2);
       const dir=b.x>a.x?1:-1; const mid=(a.x+b.x)/2; a.x=mid-dir*(ra+rb)/2; b.x=mid+dir*(ra+rb)/2;
+      a.x=Math.max(L+ra,Math.min(Rr-ra,a.x)); b.x=Math.max(L+rb,Math.min(Rr-rb,b.x));
       audit={before:pb,after:{p:mom(),ke:ke(),va:a.v,vb:b.v}}; }
     S.setData([["Momentum (live)",fmt(mom(),2),"kg·m/s"],["Kinetic energy (live)",fmt(ke(),1),"J"],["Last collision: p before",audit.before?fmt(audit.before.p,2):"—","kg·m/s"],["p after",audit.after?fmt(audit.after.p,2):"—","kg·m/s"],["KE before",audit.before?fmt(audit.before.ke,1):"—","J"],["KE after",audit.after?fmt(audit.after.ke,1):"—","J"],["KE lost",audit.after?fmt(audit.before.ke-audit.after.ke,1):"—","J"],["Ball 1 v now",fmt(a.v,2),"m/s"],["Ball 2 v now",fmt(b.v,2),"m/s"]]);
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const midY=H/2;
     ctx.strokeStyle=C.ink2; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(10,midY+46); ctx.lineTo(W-10,midY+46); ctx.stroke();
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("Frictionless 1-D track · walls are perfectly elastic",10,20);
+    captionPill(ctx,"Frictionless 1-D track · walls are perfectly elastic",10,20,C,W-20);
     balls.forEach(b=>{ const r=R(b.m);
-      arrow(ctx,b.x,midY-40,b.x+b.v*7,midY-40,b.col,2);
+      arrow(ctx,b.x,midY-40,Math.max(14,Math.min(W-14,b.x+b.v*7)),midY-40,b.col,2);
       ctx.beginPath(); ctx.arc(b.x,midY,r,0,7); ctx.fillStyle=b.col; ctx.fill();
       ctx.fillStyle="#fff"; ctx.font="bold 11px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText(fmt(b.m,1),b.x,midY+4);
-      ctx.fillStyle=C.ink2; ctx.fillText(fmt(b.v,1)+" m/s",b.x,midY+68); ctx.textAlign="left"; });
+      ctx.fillStyle=C.ink2; ctx.fillText(fmt(b.v,1)+" m/s",Math.max(32,Math.min(W-32,b.x)),midY+68); ctx.textAlign="left"; });
   };
   S.setRunning(true);
 };
@@ -1963,21 +1991,21 @@ SIMS.waves=function(S){
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const midY=H/2, k=2*Math.PI/P.lambda, w=2*Math.PI*P.freq, ph=P.phase*Math.PI/180;
     const decay=x=>Math.exp(-P.damp*x/W*2);
-    const yAt=x=>{ const A=P.amp*(H*0.32)*decay(x);
+    let harmSum=0; for(let n=1;n<=P.count;n++)harmSum+=1/n;
+    const div=P.mode==="single"?1:P.mode==="multi"?harmSum:2;
+    const yAt=x=>{ const A=P.amp*(H*0.34)/div*decay(x);
       if(P.mode==="single") return A*Math.sin(k*x-w*t);
       if(P.mode==="interference") return A*Math.sin(k*x-w*t)+A*Math.sin(k*x-w*t+ph);
       if(P.mode==="standing") return 2*A*Math.sin(k*x)*Math.cos(w*t);
       let y=0; for(let n=1;n<=P.count;n++) y+=A/n*Math.sin(n*k*x-n*w*t); return y; };
     ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(0,midY); ctx.lineTo(W,midY); ctx.stroke();
     if(P.mode==="interference"||P.mode==="standing"){ ctx.globalAlpha=0.35; ctx.strokeStyle=C.ink2; ctx.lineWidth=1.4; ctx.beginPath();
-      for(let x=0;x<=W;x+=3){ const A=P.amp*(H*0.32)*decay(x); const y=P.mode==="interference"?A*Math.sin(k*x-w*t):A*Math.sin(k*x-w*t); x?ctx.lineTo(x,midY+y):ctx.moveTo(x,midY+y); } ctx.stroke(); ctx.globalAlpha=1; }
+      for(let x=0;x<=W;x+=3){ const A=P.amp*(H*0.34)/div*decay(x); const y=P.mode==="interference"?A*Math.sin(k*x-w*t):A*Math.sin(k*x-w*t); x?ctx.lineTo(x,midY+y):ctx.moveTo(x,midY+y); } ctx.stroke(); ctx.globalAlpha=1; }
     ctx.beginPath(); for(let x=0;x<=W;x+=2){ const y=yAt(x); x?ctx.lineTo(x,midY+y):ctx.moveTo(x,midY+y); }
     ctx.strokeStyle=C.accent; ctx.lineWidth=2.4; ctx.stroke();
     const mx=W*0.62; ctx.beginPath(); ctx.arc(mx,midY+yAt(mx),4.5,0,7); ctx.fillStyle=C.ink; ctx.fill();
-    ctx.fillStyle=C.ink2; ctx.font="13px IBM Plex Mono";
-    ctx.fillText("v = fλ = "+fmt(P.freq,1)+" × "+fmt(P.lambda,0)+" = "+fmt(P.freq*P.lambda,0)+" px/s",12,22);
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono";
-    ctx.fillText(P.mode==="standing"?"Nodes never move; antinodes swing twice as wide.":P.mode==="interference"?(P.phase%360===0?"In phase: amplitudes add — constructive everywhere.":P.phase%360===180?"Opposite phase: the waves cancel — destructive.":"Partial interference: a beat-like spatial pattern."):"A travelling wave transports energy, not matter — the dot only bobs.",12,H-12);
+    captionPill(ctx,"v = fλ = "+fmt(P.freq,1)+" × "+fmt(P.lambda,0)+" = "+fmt(P.freq*P.lambda,0)+" px/s",12,20,C,W-24);
+    captionPill(ctx,P.mode==="standing"?"Nodes never move; antinodes swing twice as wide.":P.mode==="interference"?(P.phase%360===0?"In phase: amplitudes add — constructive.":P.phase%360===180?"Opposite phase: waves cancel — destructive.":"Partial interference: a beat-like pattern."):"A wave transports energy, not matter — the dot only bobs.",12,H-10,C,W-24);
   };
   S.setRunning(true);
 };
@@ -2152,12 +2180,12 @@ SIMS.probability=function(S){
       counts.faces.forEach((c,i)=>{ const h=(c/max)*(base-top); ctx.fillStyle=i===0?C.accent:C.ink2; ctx.fillRect(60+i*(bw+8),base-h,bw,h);
         ctx.fillStyle=C.ink2; ctx.font="12px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText((i+1)+"",60+i*(bw+8)+bw/2,base+16); ctx.fillText(total?fmt(100*c/total,1)+"%":"",60+i*(bw+8)+bw/2,base-h-6); ctx.textAlign="left"; });
       ctx.strokeStyle=C.bad; ctx.setLineDash([4,4]); const ey=base-(1/6)*(base-top)*(total? (total/6)/max:0); if(total){ ctx.beginPath(); ctx.moveTo(50,base-(total/6)/max*(base-top)); ctx.lineTo(W-30,base-(total/6)/max*(base-top)); ctx.stroke(); } ctx.setLineDash([]);
-      ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("Dashed line = theoretical 16.67% per face",10,18);
+      captionPill(ctx,"Dashed line = theoretical 16.67% per face",10,20,C,W-20);
     } else { const labels=P.mode==="coin"?["Heads","Tails"]:["Event happens","Doesn't happen"];
       const vals=P.mode==="coin"?[counts.heads,counts.tails]:[counts.hits,total-counts.hits]; const max=Math.max(...vals,1); const bw=(W-160)/2;
       vals.forEach((c,i)=>{ const h=(c/max)*(base-top); ctx.fillStyle=i===0?C.accent:C.ink2; ctx.fillRect(80+i*(bw+30),base-h,bw,h);
         ctx.fillStyle=C.ink2; ctx.font="12px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText(labels[i],80+i*(bw+30)+bw/2,base+16); ctx.fillText(total?fmt(100*c/total,2)+"%":"—",80+i*(bw+30)+bw/2,base-h-6); ctx.textAlign="left"; });
-      ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText(total.toLocaleString()+" trials so far",10,18);
+      captionPill(ctx,total.toLocaleString()+" trials so far",10,20,C,W-20);
     }
   };
   S.setData([["Trials","0",""],["Experimental P","—",""],["Theoretical P","—",""]]);
@@ -2191,14 +2219,18 @@ SIMS["random-walk"]=function(S){
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const cx=W/2, cy=H/2;
+    let ext=160; walkers.forEach(w=>{ ext=Math.max(ext,w.max||0,Math.hypot(w.x,w.y)); });
+    const fit=Math.min(1,(Math.min(W,H)/2-14)/ext);
+    if(S._sc==null||fit<S._sc)S._sc=fit; else S._sc+=(fit-S._sc)*0.06;
+    const sc=S._sc;
     ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(W,cy); ctx.moveTo(cx,0); ctx.lineTo(cx,H); ctx.stroke();
-    [50,100,150].forEach(r=>{ ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.stroke(); });
+    [50,100,150].forEach(r=>{ ctx.beginPath(); ctx.arc(cx,cy,r*sc,0,7); ctx.stroke(); });
     walkers.forEach(w=>{ if(w.path.length>1){ const stride=Math.max(1,Math.floor(w.path.length/200));
-      ctx.beginPath(); for(let i=0;i<w.path.length;i+=stride){ const p=w.path[i]; i?ctx.lineTo(cx+p[0],cy+p[1]):ctx.moveTo(cx+p[0],cy+p[1]); } /* stride caps drawn points */
-      ctx.lineTo(cx+w.x,cy+w.y); ctx.strokeStyle=w.col; ctx.globalAlpha=0.75; ctx.lineWidth=1.3; ctx.stroke(); ctx.globalAlpha=1; }
-      ctx.beginPath(); ctx.arc(cx+w.x,cy+w.y,3.4,0,7); ctx.fillStyle=w.col; ctx.fill(); });
+      ctx.beginPath(); for(let i=0;i<w.path.length;i+=stride){ const p=w.path[i]; i?ctx.lineTo(cx+p[0]*sc,cy+p[1]*sc):ctx.moveTo(cx+p[0]*sc,cy+p[1]*sc); } /* stride caps drawn points */
+      ctx.lineTo(cx+w.x*sc,cy+w.y*sc); ctx.strokeStyle=w.col; ctx.globalAlpha=0.75; ctx.lineWidth=1.3; ctx.stroke(); ctx.globalAlpha=1; }
+      ctx.beginPath(); ctx.arc(cx+w.x*sc,cy+w.y*sc,3.4,0,7); ctx.fillStyle=w.col; ctx.fill(); });
     ctx.beginPath(); ctx.arc(cx,cy,3,0,7); ctx.fillStyle=C.ink; ctx.fill();
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("origin · rings every 50 px",10,16);
+    captionPill(ctx,"origin · rings every 50 px"+(sc<0.99?" · auto-zoom ×"+fmt(sc,2):""),10,20,C,W-20);
   };
   S.setRunning(true);
 };
@@ -2278,8 +2310,9 @@ SIMS.life=function(S){
   S.addButtons([{label:"Glider",fn:()=>stamp([[1,0],[2,1],[0,2],[1,2],[2,2]])}]);
   S.addButtons([{label:"Gosper glider gun",fn:()=>gun()}]);
   S.addNote("Draw or erase by dragging on the grid. Rules: a live cell survives with 2–3 neighbours; a dead cell is born with exactly 3.");
-  const CELL=13; let cols=0, rows=0, grid=new Uint8Array(0), gen=0, painting=null;
-  function ensure(){ const nc=Math.floor(S.W/CELL), nr=Math.floor(S.H/CELL); if(nc!==cols||nr!==rows){ const old=grid,oc=cols,or=rows; cols=nc; rows=nr; grid=new Uint8Array(cols*rows); for(let y=0;y<Math.min(or,rows);y++)for(let x=0;x<Math.min(oc,cols);x++)grid[y*cols+x]=old[y*oc+x]; } }
+  let cols=0, rows=0, grid=new Uint8Array(0), gen=0, painting=null;
+  const cellSize=()=>Math.max(8,Math.min(13,Math.floor(Math.min(S.W/40,S.H/13))));
+  function ensure(){ const CELL=cellSize(); const nc=Math.floor(S.W/CELL), nr=Math.floor(S.H/CELL); if(nc!==cols||nr!==rows){ const old=grid,oc=cols,or=rows; cols=nc; rows=nr; grid=new Uint8Array(cols*rows); for(let y=0;y<Math.min(or,rows);y++)for(let x=0;x<Math.min(oc,cols);x++)grid[y*cols+x]=old[y*oc+x]; } }
   function randomize(){ ensure(); for(let i=0;i<grid.length;i++)grid[i]=Math.random()<P.density?1:0; gen=0; S.draw(); updateData(); }
   function stamp(cells){ ensure(); const ox=Math.floor(cols/2)-4, oy=Math.floor(rows/2)-2; cells.forEach(c=>{ const x=ox+c[0],y=oy+c[1]; if(x>=0&&y>=0&&x<cols&&y<rows)grid[y*cols+x]=1; }); S.draw(); updateData(); }
   function gun(){ ensure(); grid.fill(0); const pat=[[24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],[11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]];
@@ -2290,11 +2323,11 @@ SIMS.life=function(S){
     for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ let n=0; for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy)continue; const xx=(x+dx+cols)%cols, yy=(y+dy+rows)%rows; n+=grid[yy*cols+xx]; }
       const alive=grid[y*cols+x]; ng[y*cols+x]=alive?(n===2||n===3?1:0):(n===3?1:0); }
     grid=ng; gen++; updateData(); };
-  function cellFromEvent(e){ const r=S.cv.getBoundingClientRect(); return {x:Math.floor((e.clientX-r.left)/CELL), y:Math.floor((e.clientY-r.top)/CELL)}; }
+  function cellFromEvent(e){ const r=S.cv.getBoundingClientRect(),CELL=cellSize(); return {x:Math.floor((e.clientX-r.left)/CELL), y:Math.floor((e.clientY-r.top)/CELL)}; }
   S.cv.addEventListener("pointerdown",e=>{ ensure(); const c=cellFromEvent(e); if(c.x<0||c.y<0||c.x>=cols||c.y>=rows)return; painting=grid[c.y*cols+c.x]?0:1; grid[c.y*cols+c.x]=painting; S.cv.setPointerCapture(e.pointerId); S.draw(); updateData(); });
   S.cv.addEventListener("pointermove",e=>{ if(painting===null)return; const c=cellFromEvent(e); if(c.x>=0&&c.y>=0&&c.x<cols&&c.y<rows){ grid[c.y*cols+c.x]=painting; S.draw(); } });
   S.cv.addEventListener("pointerup",()=>painting=null);
-  S.draw=function(){ ensure(); const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
+  S.draw=function(){ ensure(); const {ctx,W,H}=S,C=themeColors(),CELL=cellSize(); ctx.clearRect(0,0,W,H);
     ctx.fillStyle=C.ink2; for(let y=0;y<rows;y++)for(let x=0;x<cols;x++) if(grid[y*cols+x]) ctx.fillRect(x*CELL+0.5,y*CELL+0.5,CELL-1,CELL-1);
     ctx.strokeStyle=C.line; ctx.lineWidth=1; for(let x=0;x<=cols;x++){ ctx.beginPath(); ctx.moveTo(x*CELL,0); ctx.lineTo(x*CELL,rows*CELL); ctx.stroke(); }
     for(let y=0;y<=rows;y++){ ctx.beginPath(); ctx.moveTo(0,y*CELL); ctx.lineTo(cols*CELL,y*CELL); ctx.stroke(); } };
@@ -2324,7 +2357,8 @@ SIMS.geoboard=function(S){
   function pushHist(){ history.push(JSON.stringify({pts,segs,circles})); if(history.length>60)history.shift(); }
   function undo(){ const h=history.pop(); if(!h){ toast("Nothing to undo."); return; } const o=JSON.parse(h); pts=o.pts; segs=o.segs; circles=o.circles; S.draw(); refreshData(); }
   function demoTriangle(){ pushHist(); pts=[{x:-4,y:-2.5},{x:4.5,y:-2.5},{x:0.5,y:3.5}]; segs=[[0,1],[1,2],[2,0]]; circles=[]; S.draw(); refreshData(); }
-  function toWorld(e){ const r=S.cv.getBoundingClientRect(); const px=e.clientX-r.left, py=e.clientY-r.top; return {x:(px-S.W/2)/SCALE, y:(S.H/2-py)/SCALE}; }
+  function toWorld(e){ const r=S.cv.getBoundingClientRect(); const px=e.clientX-r.left, py=e.clientY-r.top;
+    const v=S._view||{sc:34,cx:0,cy:0}; return {x:v.cx+(px-S.W/2)/v.sc, y:v.cy+(S.H/2-py)/v.sc}; }
   const SCALE=34;
   function pickPt(w){ let best=-1,bd=0.45; pts.forEach((p,i)=>{ const q=pos(p); const d=Math.hypot(q.x-w.x,q.y-w.y); if(d<bd){bd=d;best=i;} }); return best; }
   function refreshData(){ const rows=[["Points",pts.length,""],["Segments",segs.length,""],["Circles",circles.length,""]];
@@ -2349,17 +2383,27 @@ SIMS.geoboard=function(S){
   document.addEventListener("keydown",S._zk=e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){ e.preventDefault(); undo(); } });
   onCleanup(()=>document.removeEventListener("keydown",S._zk));
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const X=x=>W/2+x*SCALE, Y=y=>H/2-y*SCALE;
+    if(drag===null||drag===undefined||!S._view){ let mnx=-4.5,mxx=4.5,mny=-3,mxy=3;
+      pts.forEach(p=>{ const q=pos(p); mnx=Math.min(mnx,q.x);mxx=Math.max(mxx,q.x);mny=Math.min(mny,q.y);mxy=Math.max(mxy,q.y); });
+      circles.forEach(c=>{ const a=pos(pts[c[0]]),b=pos(pts[c[1]]),r=Math.hypot(b.x-a.x,b.y-a.y);
+        mnx=Math.min(mnx,a.x-r);mxx=Math.max(mxx,a.x+r);mny=Math.min(mny,a.y-r);mxy=Math.max(mxy,a.y+r); });
+      const sc=Math.min(SCALE,(W-110)/Math.max(mxx-mnx,1),(H-64)/Math.max(mxy-mny,1));
+      S._view={sc,cx:(mnx+mxx)/2,cy:(mny+mxy)/2}; }
+    const {sc,cx,cy}=S._view;
+    const X=x=>W/2+(x-cx)*sc, Y=y=>H/2-(y-cy)*sc;
     if(P.grid){ ctx.strokeStyle=C.line; ctx.lineWidth=1;
-      for(let gx=W/2%SCALE;gx<W;gx+=SCALE){ ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke(); }
-      for(let gy=H/2%SCALE;gy<H;gy+=SCALE){ ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke(); }
-      ctx.strokeStyle=C.ink3; ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); }
-    circles.forEach(c=>{ const a=pos(pts[c[0]]),b=pos(pts[c[1]]); const r=Math.hypot(b.x-a.x,b.y-a.y)*SCALE; ctx.beginPath(); ctx.arc(X(a.x),Y(a.y),r,0,7); ctx.strokeStyle="#4f9dd8"; ctx.lineWidth=1.8; ctx.stroke(); });
+      for(let gx=X(Math.floor(cx-W/2/sc));gx<W;gx+=sc){ ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke(); }
+      for(let gy=Y(Math.ceil(cy+H/2/sc));gy<H;gy+=sc){ ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke(); }
+      ctx.strokeStyle=C.ink3; ctx.beginPath(); ctx.moveTo(0,Y(0)); ctx.lineTo(W,Y(0)); ctx.moveTo(X(0),0); ctx.lineTo(X(0),H); ctx.stroke(); }
+    circles.forEach(c=>{ const a=pos(pts[c[0]]),b=pos(pts[c[1]]); const r=Math.hypot(b.x-a.x,b.y-a.y)*sc; ctx.beginPath(); ctx.arc(X(a.x),Y(a.y),r,0,7); ctx.strokeStyle="#4f9dd8"; ctx.lineWidth=1.8; ctx.stroke(); });
     segs.forEach(s=>{ const a=pos(pts[s[0]]),b=pos(pts[s[1]]); ctx.beginPath(); ctx.moveTo(X(a.x),Y(a.y)); ctx.lineTo(X(b.x),Y(b.y)); ctx.strokeStyle=C.ink2; ctx.lineWidth=2; ctx.stroke();
       const mx=(a.x+b.x)/2,my=(a.y+b.y)/2; ctx.fillStyle=C.ink3; ctx.font="10px IBM Plex Mono"; ctx.fillText(fmt(Math.hypot(b.x-a.x,b.y-a.y),2),X(mx)+5,Y(my)-5); });
     pts.forEach((p,i)=>{ const q=pos(p); ctx.beginPath(); ctx.arc(X(q.x),Y(q.y),p.mid?4:5.5,0,7); ctx.fillStyle=p.mid?C.good:C.accent; ctx.fill();
-      ctx.fillStyle=C.ink; ctx.font="bold 12px IBM Plex Mono"; ctx.fillText(LABELS[i%26]+(i>=26?Math.floor(i/26):"")+" ("+fmt(q.x,1)+", "+fmt(q.y,1)+")",X(q.x)+9,Y(q.y)-8); });
-    if(!pts.length){ ctx.fillStyle=C.ink3; ctx.font="13px IBM Plex Mono"; ctx.fillText("Choose “Add point” and click the board — or add the demo triangle.",16,24); }
+      ctx.fillStyle=C.ink; ctx.font="bold 12px IBM Plex Mono";
+      const lab=LABELS[i%26]+(i>=26?Math.floor(i/26):"")+" ("+fmt(q.x,1)+", "+fmt(q.y,1)+")", lw=ctx.measureText(lab).width;
+      const lx=X(q.x)+9+lw>W-6?X(q.x)-9-lw:X(q.x)+9, ly=Y(q.y)-8<16?Y(q.y)+18:Y(q.y)-8;
+      ctx.fillText(lab,lx,ly); });
+    if(!pts.length) captionPill(ctx,"Choose “Add point” and click the board — or add the demo triangle.",16,22,C,W-32);
   };
   demoTriangle();
 };
@@ -2402,23 +2446,32 @@ SIMS.triangle=function(S){
     const maxAng=Math.max(angA,angB,angC);
     const byAngles=Math.abs(maxAng-90)<1.2?"Right":maxAng>90?"Obtuse":"Acute";
     return {a,b,c,per,area,angA,angB,angC,G,O,H,I,rIn,rCirc,bySides,byAngles}; }
-  function toWorld(e){ const r=S.cv.getBoundingClientRect(); return [(e.clientX-r.left-S.W/2)/SCALE,(S.H/2-(e.clientY-r.top))/SCALE]; }
+  function toWorld(e){ const r=S.cv.getBoundingClientRect(); const v=S._view||{sc:SCALE,cx:0,cy:0};
+    return [v.cx+(e.clientX-r.left-S.W/2)/v.sc, v.cy+(S.H/2-(e.clientY-r.top))/v.sc]; }
   S.cv.addEventListener("pointerdown",e=>{ const w=toWorld(e); V.forEach((v,i)=>{ if(Math.hypot(v[0]-w[0],v[1]-w[1])<0.55)drag=i; }); if(drag>=0)S.cv.setPointerCapture(e.pointerId); });
   S.cv.addEventListener("pointermove",e=>{ if(drag<0)return; const w=toWorld(e); V[drag]=[Math.round(w[0]*2)/2,Math.round(w[1]*2)/2]; S.draw(); });
   S.cv.addEventListener("pointerup",()=>drag=-1);
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const X=x=>W/2+x*SCALE, Y=y=>H/2-y*SCALE;
-    ctx.strokeStyle=C.line; for(let gx=W/2%SCALE;gx<W;gx+=SCALE){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
-    for(let gy=H/2%SCALE;gy<H;gy+=SCALE){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
     const t=compute(); const [A,B,Cc]=V;
-    if(P.circum&&t.O){ ctx.beginPath(); ctx.arc(X(t.O[0]),Y(t.O[1]),t.rCirc*SCALE,0,7); ctx.strokeStyle="#4f9dd8"; ctx.lineWidth=1.6; ctx.stroke(); }
-    if(P.incircle){ ctx.beginPath(); ctx.arc(X(t.I[0]),Y(t.I[1]),t.rIn*SCALE,0,7); ctx.strokeStyle=C.good; ctx.lineWidth=1.6; ctx.stroke(); }
+    if(drag<0||!S._view){ let mnx=-4.5,mxx=4.5,mny=-3,mxy=3;
+      const incl=p=>{ if(p&&Math.abs(p[0])<14&&Math.abs(p[1])<14){mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1]);} };
+      V.forEach(incl); incl(t.G); incl(t.I); incl(t.O); incl(t.H);
+      if(P.circum&&t.O&&t.rCirc<14){ mnx=Math.min(mnx,t.O[0]-t.rCirc);mxx=Math.max(mxx,t.O[0]+t.rCirc);mny=Math.min(mny,t.O[1]-t.rCirc);mxy=Math.max(mxy,t.O[1]+t.rCirc); }
+      const sc=Math.min(SCALE,(W-64)/Math.max(mxx-mnx,1),(H-52)/Math.max(mxy-mny,1));
+      S._view={sc,cx:(mnx+mxx)/2,cy:(mny+mxy)/2}; }
+    const {sc,cx,cy}=S._view;
+    const X=x=>W/2+(x-cx)*sc, Y=y=>H/2-(y-cy)*sc;
+    ctx.strokeStyle=C.line; for(let gx=X(Math.floor(cx-W/2/sc));gx<W;gx+=sc){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+    for(let gy=Y(Math.ceil(cy+H/2/sc));gy<H;gy+=sc){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+    if(P.circum&&t.O){ ctx.beginPath(); ctx.arc(X(t.O[0]),Y(t.O[1]),t.rCirc*sc,0,7); ctx.strokeStyle="#4f9dd8"; ctx.lineWidth=1.6; ctx.stroke(); }
+    if(P.incircle){ ctx.beginPath(); ctx.arc(X(t.I[0]),Y(t.I[1]),t.rIn*sc,0,7); ctx.strokeStyle=C.good; ctx.lineWidth=1.6; ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(X(A[0]),Y(A[1])); ctx.lineTo(X(B[0]),Y(B[1])); ctx.lineTo(X(Cc[0]),Y(Cc[1])); ctx.closePath();
     ctx.fillStyle=C.accent; ctx.globalAlpha=0.1; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=C.ink; ctx.lineWidth=2.2; ctx.stroke();
     if(P.centers){ ctx.setLineDash([4,4]); ctx.strokeStyle=C.ink3; ctx.lineWidth=1;
       [ [A,mid(B,Cc)],[B,mid(A,Cc)],[Cc,mid(A,B)] ].forEach(l=>{ ctx.beginPath(); ctx.moveTo(X(l[0][0]),Y(l[0][1])); ctx.lineTo(X(l[1][0]),Y(l[1][1])); ctx.stroke(); }); ctx.setLineDash([]);
-      const dotPt=(p,lab,col)=>{ ctx.beginPath(); ctx.arc(X(p[0]),Y(p[1]),4.4,0,7); ctx.fillStyle=col; ctx.fill(); ctx.font="bold 11px IBM Plex Mono"; ctx.fillText(lab,X(p[0])+7,Y(p[1])-6); };
-      dotPt(t.G,"G",C.accent); if(t.O)dotPt(t.O,"O","#4f9dd8"); if(t.H)dotPt(t.H,"H",C.bad); dotPt(t.I,"I",C.good); }
+      const dotPt=(p,lab,col,dx,dy)=>{ ctx.beginPath(); ctx.arc(X(p[0]),Y(p[1]),4.4,0,7); ctx.fillStyle=col; ctx.fill(); ctx.font="bold 11px IBM Plex Mono";
+        ctx.fillText(lab,Math.max(6,Math.min(W-16,X(p[0])+dx)),Math.max(14,Math.min(H-6,Y(p[1])+dy))); };
+      dotPt(t.G,"G",C.accent,7,-6); if(t.O)dotPt(t.O,"O","#4f9dd8",7,13); if(t.H)dotPt(t.H,"H",C.bad,-15,-6); dotPt(t.I,"I",C.good,-15,13); }
     const names=["A","B","C"];
     V.forEach((v,i)=>{ ctx.beginPath(); ctx.arc(X(v[0]),Y(v[1]),6.5,0,7); ctx.fillStyle=C.ink; ctx.fill(); ctx.fillStyle=C.panel; ctx.font="bold 10px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText(names[i],X(v[0]),Y(v[1])+3.5); ctx.textAlign="left"; });
     S.setData([["Side a (BC)",fmt(t.a,2),""],["Side b (CA)",fmt(t.b,2),""],["Side c (AB)",fmt(t.c,2),""],["Angle A",fmt(t.angA,1),"°"],["Angle B",fmt(t.angB,1),"°"],["Angle C",fmt(t.angC,1),"°"],["Angle sum",fmt(t.angA+t.angB+t.angC,1),"°"],["Perimeter",fmt(t.per,2),""],["Area",fmt(t.area,2),"sq"],["By sides",t.bySides,""],["By angles",t.byAngles,""],["Circumradius R",fmt(t.rCirc,2),""],["Inradius r",fmt(t.rIn,2),""]]);
@@ -2502,48 +2555,45 @@ SIMS.cell=function(S){
   S.addSelect("type",{label:"Cell type",val:"animal",options:[{value:"animal",label:"Animal cell"},{value:"plant",label:"Plant cell"},{value:"bacteria",label:"Bacterial cell"}]});
   S.addNote("Click any labelled structure in the diagram to read what it does. <b>Model type: annotated visualization</b> — shapes are schematic, not to scale.");
   let selected="Nucleus";
-  function shape(kind,x,y,w,h,fill,label){
+  function shape(kind,x,y,w,h,fill,label,lx,ly){
     return `<g class="org" data-name="${label}" tabindex="0" role="button" aria-label="${label}" style="cursor:pointer">
       ${kind==="ellipse"?`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${fill}" fill-opacity="0.55" stroke="${fill}" stroke-width="1.6"/>`:
         kind==="rect"?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${fill}" fill-opacity="0.5" stroke="${fill}" stroke-width="1.6"/>`:
         `<path d="${x}" fill="none" stroke="${fill}" stroke-width="3" stroke-linecap="round"/>`}
-      <text x="${kind==="path"?0:x}" y="${kind==="path"?0:y+3}" text-anchor="middle" font-size="9.5" font-family="IBM Plex Mono" fill="var(--ink)">${label}</text></g>`;
+      <text x="${lx!=null?lx:x}" y="${ly!=null?ly:y+3}" text-anchor="middle" font-size="9.5" font-family="IBM Plex Mono" fill="var(--ink)">${label}</text></g>`;
   }
   function render(){ const t=S.params.type; const C={org:"#d9480f",mito:"#e07b27",chloro:"#3f9e4d",nuc:"#7a5ba6",vac:"#4f9dd8",golgi:"#c9a227",lyso:"#e56060"};
     let inner="";
     if(t==="animal"){ inner=`
-      <ellipse cx="300" cy="200" rx="270" ry="165" fill="var(--panel2)" stroke="var(--ink3)" stroke-width="2"/>
-      ${shape("ellipse",300,200,262,157,"#b08968","Cytoplasm")}
-      ${shape("ellipse",268,196,74,66,C.nuc,"Nucleus")}
+      ${shape("ellipse",300,200,278,173,"#888","Cell membrane",300,48)}
+      ${shape("ellipse",300,200,262,157,"#b08968","Cytoplasm",108,208)}
+      ${shape("ellipse",268,196,74,66,C.nuc,"Nucleus",268,148)}
       ${shape("ellipse",268,196,30,26,"#5b4680","Nucleolus")}
       ${shape("ellipse",420,140,42,20,C.mito,"Mitochondrion")}
       ${shape("ellipse",180,290,42,20,C.mito,"Mitochondrion")}
       ${shape("ellipse",430,268,54,26,C.golgi,"Golgi apparatus")}
       ${shape("ellipse",150,120,26,16,C.lyso,"Lysosome")}
-      ${shape("ellipse",368,300,60,30,"#a08152","Endoplasmic reticulum")}
-      ${shape("ellipse",300,200,278,173,"#888","Cell membrane")}`;
+      ${shape("ellipse",368,300,60,30,"#a08152","Endoplasmic reticulum")}`;
       /* ribosomes as dots */
       inner+=Array.from({length:14},(_,i)=>`<circle class="org" data-name="Ribosomes" cx="${120+(i*53)%380}" cy="${90+(i*37)%220}" r="4" fill="${C.org}" style="cursor:pointer"/>`).join("");
     } else if(t==="plant"){ inner=`
-      <rect x="40" y="40" width="520" height="330" rx="30" fill="var(--panel2)" stroke="var(--ink3)" stroke-width="2"/>
-      ${shape("rect",52,52,496,306,"#b08968","Cytoplasm")}
+      ${shape("rect",30,30,540,350,"#7a9a4d","Cell wall",300,48)}
+      ${shape("ellipse",300,205,262,160,"#888","Cell membrane",300,66)}
+      ${shape("rect",52,52,496,306,"#b08968","Cytoplasm",104,84)}
       ${shape("ellipse",300,205,150,105,C.vac,"Central vacuole")}
       ${shape("ellipse",470,110,52,46,C.nuc,"Nucleus")}
       ${shape("ellipse",120,110,44,22,C.chloro,"Chloroplast")}
       ${shape("ellipse",120,300,44,22,C.chloro,"Chloroplast")}
-      ${shape("ellipse",480,300,40,20,C.mito,"Mitochondrion")}
-      ${shape("rect",30,30,540,350,"#7a9a4d","Cell wall")}
-      ${shape("ellipse",300,205,262,160,"#888","Cell membrane")}`;
+      ${shape("ellipse",480,300,40,20,C.mito,"Mitochondrion")}`;
       inner+=Array.from({length:10},(_,i)=>`<circle class="org" data-name="Ribosomes" cx="${90+(i*61)%420}" cy="${80+(i*43)%260}" r="4" fill="${C.org}" style="cursor:pointer"/>`).join("");
     } else { inner=`
-      <ellipse cx="290" cy="200" rx="240" ry="120" fill="var(--panel2)" stroke="var(--ink3)" stroke-width="2"/>
-      ${shape("ellipse",290,200,228,108,"#b08968","Cytoplasm")}
-      ${shape("path","M 525 200 q 60 -28 96 6 q 30 28 74 4","#c9a227","Flagellum")}
-      <path class="org" data-name="Nucleoid" d="M230 160 q60 -34 120 0 q54 30 -6 62 q-70 34 -124 -2 q-46 -32 10 -60" fill="none" stroke="${C.nuc}" stroke-width="4" style="cursor:pointer"/>
-      <text x="290" y="205" text-anchor="middle" font-size="9.5" font-family="IBM Plex Mono" fill="var(--ink)">Nucleoid (DNA)</text>
-      ${shape("ellipse",290,200,246,126,"#888","Cell membrane")}
-      ${shape("ellipse",290,200,254,134,"#7a9a4d","Cell wall")}`;
-      inner+=Array.from({length:16},(_,i)=>`<circle class="org" data-name="Ribosomes" cx="${110+(i*47)%360}" cy="${120+(i*31)%170}" r="4" fill="${C.org}" style="cursor:pointer"/>`).join("");
+      ${shape("ellipse",262,200,254,134,"#7a9a4d","Cell wall",262,80)}
+      ${shape("ellipse",262,200,246,126,"#888","Cell membrane",262,96)}
+      ${shape("ellipse",262,200,228,108,"#b08968","Cytoplasm",120,150)}
+      ${shape("path","M 500 200 q 38 -30 62 -6 q 20 20 34 2",0,0,0,"#c9a227","Flagellum",548,166)}
+      <path class="org" data-name="Nucleoid" d="M202 160 q60 -34 120 0 q54 30 -6 62 q-70 34 -124 -2 q-46 -32 10 -60" fill="none" stroke="${C.nuc}" stroke-width="4" style="cursor:pointer"/>
+      <text x="262" y="205" text-anchor="middle" font-size="9.5" font-family="IBM Plex Mono" fill="var(--ink)">Nucleoid (DNA)</text>`;
+      inner+=Array.from({length:16},(_,i)=>`<circle class="org" data-name="Ribosomes" cx="${90+(i*43)%330}" cy="${120+(i*31)%170}" r="4" fill="${C.org}" style="cursor:pointer"/>`).join("");
     }
     S.wideEl.innerHTML=`<div class="panel" style="margin-top:14px"><h3>${t==="animal"?"Animal cell":t==="plant"?"Plant cell":"Bacterial cell"} — click a structure</h3>
     <svg viewBox="0 0 600 400" style="width:100%;height:auto;display:block" role="img" aria-label="Cell diagram">${inner}</svg>
@@ -2601,7 +2651,7 @@ SIMS.dna=function(S){
       ctx.fillStyle="#fff"; ctx.font="bold 9px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText(b,x,midY+off+3); ctx.fillText(comp,x,midY-off+3); ctx.textAlign="left"; }
     const gc=s.length?100*(s.split("").filter(b=>b==="G"||b==="C").length)/s.length:0;
     S.setData([["Sequence length",s.length,"bp"],["GC content",fmt(gc,1),"%"],["A count",s.split("A").length-1,""],["T count",s.split("T").length-1,""],["C count",s.split("C").length-1,""],["G count",s.split("G").length-1,""],["Valid",bad?"No — bad chars: "+bad:"Yes",""],["Melting hint",s.length?fmt(2*(s.split("A").length-1+s.split("T").length-1)+4*(s.split("G").length-1+s.split("C").length-1),0):"—","°C*"]]);
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText(bad?"Invalid characters present: "+bad:"Double helix — sugar-phosphate backbones twist; bases pair A↔T, C↔G",12,18);
+    captionPill(ctx,bad?"Invalid characters present: "+bad:"Double helix — bases pair A↔T, C↔G",12,20,C,W-24);
   };
   S.setRunning(true);
 };
@@ -2685,10 +2735,10 @@ SIMS.diffusion=function(S){
     }
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    if(P.mode==="osmosis"){ const mid=W/2; ctx.fillStyle=C.ink3; for(let y=4;y<H-4;y+=13){ ctx.fillRect(mid-2,y,4,8); } ctx.font="11px IBM Plex Mono"; ctx.fillText("semi-permeable membrane",mid-64,16); }
+    if(P.mode==="osmosis"){ const mid=W/2; ctx.fillStyle=C.ink3; for(let y=4;y<H-4;y+=13){ ctx.fillRect(mid-2,y,4,8); }
+      captionPill(ctx,"semi-permeable membrane",Math.max(8,mid-86),20,C,W-16); }
     parts.forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,p.type==="solute"?3.6:1.7,0,7); ctx.fillStyle=p.type==="solute"?C.accent:"#4f9dd8"; ctx.fill(); });
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono";
-    ctx.fillText(P.mode==="diffusion"?"Particles start crowded on the left. No force pushes them right — randomness does it.":"Water (blue) crosses freely; solute (orange) cannot. Net water flow heads toward the saltier side.",10,H-10);
+    captionPill(ctx,P.mode==="diffusion"?"Crowded on the left — randomness spreads them out.":"Water crosses; solute cannot. Flow heads to the saltier side.",10,H-10,C,W-20);
   };
   S.setRunning(true);
 };
@@ -2725,13 +2775,13 @@ SIMS.epidemic=function(S){
     if(cur.I<=0.01&&day>5) S.setRunning(false);
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const pad=34, iw=W-pad-10, ih=H-56, maxD=Math.max(60,...hist.map(h=>h.day));
-    const X=d=>pad+d/maxD*iw, Y=v=>20+ih-(v/P.N)*ih;
-    ctx.strokeStyle=C.line; ctx.strokeRect(pad,20,iw,ih);
-    ctx.fillStyle=C.ink3; ctx.font="10px IBM Plex Mono"; ctx.fillText("people",4,28); ctx.fillText("day "+fmt(maxD,0),W-64,H-24);
+    const pad=34, iw=W-pad-10, ih=H-80, maxD=Math.max(60,...hist.map(h=>h.day));
+    const X=d=>pad+d/maxD*iw, Y=v=>44+ih-(v/P.N)*ih;
+    ctx.strokeStyle=C.line; ctx.strokeRect(pad,44,iw,ih);
+    ctx.fillStyle=C.ink3; ctx.font="10px IBM Plex Mono"; ctx.fillText("people",2,40); ctx.fillText("day "+fmt(maxD,0),W-64,H-24);
     const curve=(key,col)=>{ ctx.beginPath(); hist.forEach((h,i)=>{ const x=X(h.day),y=Y(Math.max(0,h[key])); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke(); };
     curve("S","#4f9dd8"); curve("I",C.bad); curve("R",C.good);
-    ctx.font="12px IBM Plex Mono"; ctx.fillStyle="#4f9dd8"; ctx.fillText("— Susceptible",pad+8,36); ctx.fillStyle=C.bad; ctx.fillText("— Infected",pad+120,36); ctx.fillStyle=C.good; ctx.fillText("— Recovered",pad+216,36);
+    ctx.font="12px IBM Plex Mono"; ctx.fillStyle="#4f9dd8"; ctx.fillText("— Susceptible",pad+8,32); ctx.fillStyle=C.bad; ctx.fillText("— Infected",pad+118,32); ctx.fillStyle=C.good; ctx.fillText("— Recovered",Math.min(pad+206,W-96),32);
   };
   S.setRunning(true);
 };
@@ -2765,7 +2815,7 @@ SIMS["predator-prey"]=function(S){
     S.setData([["Time",fmt(t,1),""],["Prey",fmt(x,1),""],["Predators",fmt(y,1),""],["Prey growth now",fmt(P.alpha*x-P.beta*x*y,1),"/t"],["Predator growth now",fmt(delta*P.beta*x*y-P.gamma*y,1),"/t"],["Equilibrium prey",fmt(P.gamma/(delta*P.beta),1),""],["Equilibrium predators",fmt(P.alpha/P.beta,1),""]]);
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const hist=S._hist||[]; const maxV=160;
+    const hist=S._hist||[]; let maxV=160; hist.forEach(h=>{ maxV=Math.max(maxV,h[0],h[1]); }); maxV*=1.08;
     const X=i=>30+i/359*(W-44), Y=v=>H-30-(v/maxV)*(H-54);
     ctx.strokeStyle=C.line; ctx.strokeRect(30,10,W-44,H-40);
     const curve=(idx,col)=>{ ctx.beginPath(); hist.forEach((h,i)=>{ const px=X(i),py=Y(h[idx]); i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke(); };
@@ -2773,8 +2823,9 @@ SIMS["predator-prey"]=function(S){
     ctx.font="12px IBM Plex Mono"; ctx.fillStyle=C.good; ctx.fillText("— Prey",40,26); ctx.fillStyle=C.bad; ctx.fillText("— Predators",110,26);
     const g=graph; g.redraw&&0; const gtx=g.ctx; gtx.clearRect(0,0,g.W,g.H);
     gtx.strokeStyle=C.line; gtx.strokeRect(0.5,0.5,g.W-1,g.H-1);
-    if(trail.length>1){ gtx.beginPath(); trail.forEach((p,i)=>{ const px=8+p[0]/260*(g.W-16), py=g.H-8-p[1]/170*(g.H-16); i?gtx.lineTo(px,py):gtx.moveTo(px,py); }); gtx.strokeStyle=C.accent; gtx.lineWidth=1.4; gtx.stroke();
-      const last=trail[trail.length-1]; gtx.beginPath(); gtx.arc(8+last[0]/260*(g.W-16),g.H-8-last[1]/170*(g.H-16),3.4,0,7); gtx.fillStyle=C.accent; gtx.fill(); }
+    if(trail.length>1){ let mx=260,my=170; trail.forEach(p=>{ mx=Math.max(mx,p[0]*1.08); my=Math.max(my,p[1]*1.08); });
+      gtx.beginPath(); trail.forEach((p,i)=>{ const px=8+p[0]/mx*(g.W-16), py=g.H-8-p[1]/my*(g.H-16); i?gtx.lineTo(px,py):gtx.moveTo(px,py); }); gtx.strokeStyle=C.accent; gtx.lineWidth=1.4; gtx.stroke();
+      const last=trail[trail.length-1]; gtx.beginPath(); gtx.arc(8+last[0]/mx*(g.W-16),g.H-8-last[1]/my*(g.H-16),3.4,0,7); gtx.fillStyle=C.accent; gtx.fill(); }
     gtx.fillStyle=C.ink3; gtx.font="10px IBM Plex Mono"; gtx.fillText("phase portrait: x = prey, y = predators",6,12);
   };
   S.setRunning(true);
@@ -2811,7 +2862,7 @@ SIMS.periodic=function(S){
   S.addNote("Click any element for full details. Masses are standard atomic weights (bracketed values in textbooks are for elements with no stable isotope). Electron configurations are generated with the Madelung filling order, with the standard exceptions (Cr, Cu, Pd…) applied.");
   let selected=ELEMENTS[25]; /* iron */
   function cellHTML(e){ return `<button type="button" class="el-cell" data-z="${e.z}" aria-label="${e.name}" style="background:${CATCOLORS[e.cat]}22;border:1.5px solid ${CATCOLORS[e.cat]};border-radius:5px;padding:2px 1px;cursor:pointer;color:var(--ink);line-height:1.1;min-width:0">
-    <span style="display:block;font-size:8px;font-family:var(--mono)">${e.z}</span><span style="display:block;font-weight:700;font-size:clamp(9px,1.4vw,14px)">${e.sym}</span><span style="display:block;font-size:7.5px;white-space:nowrap;overflow:hidden">${e.name}</span></button>`; }
+    <span style="display:block;font-size:8px;font-family:var(--mono)">${e.z}</span><span style="display:block;font-weight:700;font-size:clamp(9px,1.4vw,14px)">${e.sym}</span><span class="el-name" style="font-size:7.5px;white-space:nowrap;overflow:hidden">${e.name}</span></button>`; }
   function gridPos(e){ if(e.cat==="lan")return {row:9,col:e.z-57+3}; if(e.cat==="act")return {row:10,col:e.z-89+3}; if(e.z===57)return{row:6,col:3}; if(e.z===89)return{row:7,col:3}; return {row:e.period,col:e.group}; }
   function render(){ const main={}; ELEMENTS.forEach(e=>{ const p=gridPos(e); main[p.row+","+p.col]=e; });
     let cells="";
@@ -2820,9 +2871,9 @@ SIMS.periodic=function(S){
       else if(r===6&&c===3)cells+=`<div style="border:1.5px dashed ${CATCOLORS.lan};border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:var(--ink2)">57–71</div>`;
       else if(r===7&&c===3)cells+=`<div style="border:1.5px dashed ${CATCOLORS.act};border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:var(--ink2)">89–103</div>`;
       else cells+="<div></div>"; }
-    cells+=`<div style="grid-column:1/4;font-family:var(--mono);font-size:9.5px;color:var(--ink2);align-self:center">↳ Lanthanides</div>`;
+    cells+=`<div style="grid-column:1/4;font-family:var(--mono);font-size:9.5px;color:var(--ink2);align-self:center">↳ La–Lu</div>`;
     for(let z=57;z<=71;z++)cells+=cellHTML(ELEMENTS[z-1]);
-    cells+=`<div style="grid-column:1/4;font-family:var(--mono);font-size:9.5px;color:var(--ink2);align-self:center">↳ Actinides</div>`;
+    cells+=`<div style="grid-column:1/4;font-family:var(--mono);font-size:9.5px;color:var(--ink2);align-self:center">↳ Ac–Lr</div>`;
     for(let z=89;z<=103;z++)cells+=cellHTML(ELEMENTS[z-1]);
     S.wideEl.innerHTML=`<div class="panel" style="margin-top:14px"><h3>Periodic table — 118 elements</h3>
     <div style="display:grid;grid-template-columns:repeat(18,1fr);gap:3px">${cells}</div>
@@ -2885,13 +2936,14 @@ SIMS.ph=function(S){
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); const ph=compute();
     /* scale bar */
     ctx.clearRect(0,0,W,H);
-    const bx=W*0.16, bw=W*0.68, by=H*0.2, bh=H*0.42;
+    const bx=W*0.16, bw=W*0.68, by=H*0.13, bh=H*0.33;
     ctx.strokeStyle=C.ink2; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx,by+bh); ctx.quadraticCurveTo(bx,by+bh+36,bx+bw/2,by+bh+36); ctx.quadraticCurveTo(bx+bw,by+bh+36,bx+bw,by+bh); ctx.lineTo(bx+bw,by); ctx.stroke();
     ctx.fillStyle=phColor(ph); ctx.beginPath(); ctx.moveTo(bx+3,by+bh*0.34); ctx.lineTo(bx+3,by+bh); ctx.quadraticCurveTo(bx+3,by+bh+33,bx+bw/2,by+bh+33); ctx.quadraticCurveTo(bx+bw-3,by+bh+33,bx+bw-3,by+bh); ctx.lineTo(bx+bw-3,by+bh*0.34); ctx.closePath(); ctx.globalAlpha=0.85; ctx.fill(); ctx.globalAlpha=1;
     ctx.fillStyle=C.ink; ctx.font="bold 30px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText("pH "+fmt(ph,2),W/2,by+bh*0.72); ctx.textAlign="left";
-    const sy=by+bh+64; for(let i=0;i<=14;i++){ const x=bx+i/14*bw; ctx.fillStyle=PH_COLORS[i]; ctx.fillRect(x- bw/28+1.5,sy,bw/14-3,16); ctx.fillStyle=C.ink3; ctx.font="9px IBM Plex Mono"; if(i%2===0)ctx.fillText(i+"",x-3,sy+28); }
+    const sy=by+bh+52; for(let i=0;i<=14;i++){ const x=bx+i/14*bw; ctx.fillStyle=PH_COLORS[i]; ctx.fillRect(x- bw/28+1.5,sy,bw/14-3,16); ctx.fillStyle=C.ink3; ctx.font="9px IBM Plex Mono"; if(i%2===0)ctx.fillText(i+"",x-3,sy+28); }
     const mx=bx+ph/14*bw; ctx.beginPath(); ctx.moveTo(mx,sy-8); ctx.lineTo(mx-6,sy-16); ctx.lineTo(mx+6,sy-16); ctx.closePath(); ctx.fillStyle=C.ink; ctx.fill();
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText(ph<7?"Acidic — think lemon juice (2), stomach acid (1–2)":ph>7?"Alkaline — soap (10), bleach (13)":"Neutral — pure water at 25 °C",bx,sy+46);
+    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono";
+    ctx.fillText(fitText(ctx,ph<7?"Acidic — think lemon juice (2), stomach acid (1–2)":ph>7?"Alkaline — soap (10), bleach (13)":"Neutral — pure water at 25 °C",W-24),12,sy+44);
   };
   refresh();
 };
@@ -2925,16 +2977,15 @@ SIMS["gas-laws"]=function(S){
       if(p.x<0.01){p.x=0.01;p.vx=Math.abs(p.vx);} if(p.x>0.99){p.x=0.99;p.vx=-Math.abs(p.vx);} if(p.y<0.02){p.y=0.02;p.vy=Math.abs(p.vy);} if(p.y>0.98){p.y=0.98;p.vy=-Math.abs(p.vy);} });
     refresh(); };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const bx=26, by=30, bh=H-70, bw=(W-90)*(P.V/60)+70;
+    const bx=26, by=30, bh=H-70, bw=(W-170)*(P.V/60)+60;
     ctx.strokeStyle=C.ink2; ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,bh);
     ctx.fillStyle=C.panel; ctx.fillRect(bx+bw,by-6,10,bh+12); ctx.strokeRect(bx+bw,by-6,10,bh+12);
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("piston →",bx+bw+16,by+16);
+    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("piston",bx+bw+14,by+16);
     ctx.fillText("V = "+fmt(P.V,1)+" L · T = "+fmt(P.T,0)+" K",bx,by-10);
     parts.forEach(p=>{ ctx.beginPath(); ctx.arc(bx+p.x*bw,by+p.y*bh,3,0,7); ctx.fillStyle=C.accent; ctx.fill(); });
     ctx.fillStyle=C.ink; ctx.font="bold 15px IBM Plex Mono";
     ctx.fillText("P = "+fmt(pressure(),3)+" bar",bx,H-14);
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono";
-    ctx.fillText(P.law==="boyle"?"Boyle: T fixed — halving V doubles P (check the readout)":P.law==="charles"?"Charles: P fixed by the free piston — V grows in proportion to T":P.law==="gaylussac"?"Gay-Lussac: V fixed — P grows in proportion to T":"Squeeze the volume or heat the gas: pressure answers immediately.",bx+150,H-14);
+    captionPill(ctx,P.law==="boyle"?"Boyle: T fixed — halving V doubles P":P.law==="charles"?"Charles: P fixed — V ∝ T (kelvin)":P.law==="gaylussac"?"Gay-Lussac: V fixed — P ∝ T":"Squeeze or heat: pressure answers.",bx+148,H-10,C,W-bx-158);
   };
   syncLaw("law"); refresh(); S.setRunning(true);
 };
@@ -2967,7 +3018,7 @@ SIMS.atom=function(S){
         ctx.fillStyle="#fff"; ctx.font="bold 8px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText("−",cx+Math.cos(a)*r,cy+Math.sin(a)*r+2.6); ctx.textAlign="left"; } });
     ctx.beginPath(); ctx.arc(cx,cy,base*0.52,0,7); ctx.fillStyle=C.accent; ctx.fill();
     ctx.fillStyle="#fff"; ctx.font="bold 13px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText(e.sym,cx,cy+1); ctx.font="9px IBM Plex Mono"; ctx.fillText(e.z+" p⁺",cx,cy+13); ctx.textAlign="left";
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText(e.name+" — shells: "+shells.join(", ")+" · nucleus not to scale",12,18);
+    captionPill(ctx,e.name+" — shells: "+shells.join(", ")+" · nucleus not to scale",12,20,C,W-24);
   };
   refresh(); S.setRunning(true);
 };
@@ -3003,20 +3054,27 @@ SIMS.orbits=function(S){
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const cx=W/2, cy=H/2;
-    if(P.mode==="system"){ const maxR=Math.min(W,H)*0.46;
-      PLANETS.forEach((p,i)=>{ const r=30+Math.pow(p[1],0.42)*maxR/3.1; ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.strokeStyle=C.line; ctx.stroke();
+    if(P.mode==="system"){ const maxR=Math.min(W,H)/2-18;
+      PLANETS.forEach((p,i)=>{ const r=20+Math.pow(p[1],0.42)/4.18*(maxR-20); ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.strokeStyle=C.line; ctx.stroke();
         const a=t*0.5/p[2]*Math.PI*2+i*0.9; const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
         ctx.beginPath(); ctx.arc(x,y,i<4?3:4.6,0,7); ctx.fillStyle=["#b08968","#e8c832","#4f9dd8","#e07b27","#d4a373","#e8d8a8","#7fd4c9","#5b7fe8"][i]; ctx.fill();
-        ctx.fillStyle=C.ink3; ctx.font="9.5px IBM Plex Mono"; ctx.fillText(p[0],x+6,y-4); });
+        ctx.fillStyle=C.ink3; ctx.font="9.5px IBM Plex Mono";
+        if(W>=450||i===2||i>=4){
+          if(x>W-66){ ctx.textAlign="right"; ctx.fillText(p[0],x-6,y-4); ctx.textAlign="left"; }
+          else ctx.fillText(p[0],x+6,y-4); } });
       ctx.beginPath(); ctx.arc(cx,cy,13,0,7); ctx.fillStyle="#e8a13a"; ctx.fill();
-      ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("Orbit radii compressed · speeds follow Kepler: T² ∝ a³",10,18);
+      captionPill(ctx,"Orbit radii compressed · Kepler: T² ∝ a³",10,20,C,W-20);
     } else { ctx.beginPath(); ctx.arc(cx,cy,15,0,7); ctx.fillStyle="#e8a13a"; ctx.fill();
-      if(sat.trail.length>1){ ctx.beginPath(); sat.trail.forEach((p,i)=>i?ctx.lineTo(cx+p[0],cy+p[1]):ctx.moveTo(cx+p[0],cy+p[1])); ctx.strokeStyle=C.ink3; ctx.lineWidth=1.3; ctx.stroke(); }
-      const sx=cx+sat.x, sy=cy+sat.y;
+      let ext=Math.max(P.dist,Math.hypot(sat.x,sat.y)); sat.trail.forEach(p=>{ ext=Math.max(ext,Math.hypot(p[0],p[1])); });
+      const fit=Math.min(1,(Math.min(W,H)/2-18)/Math.max(ext,1));
+      if(S._osc==null||fit<S._osc)S._osc=fit; else S._osc+=(fit-S._osc)*0.05;
+      const osc=S._osc;
+      ctx.setLineDash([3,4]); ctx.beginPath(); ctx.arc(cx,cy,P.dist*osc,0,7); ctx.strokeStyle=C.line2||C.line; ctx.stroke(); ctx.setLineDash([]);
+      if(sat.trail.length>1){ ctx.beginPath(); sat.trail.forEach((p,i)=>i?ctx.lineTo(cx+p[0]*osc,cy+p[1]*osc):ctx.moveTo(cx+p[0]*osc,cy+p[1]*osc)); ctx.strokeStyle=C.ink3; ctx.lineWidth=1.3; ctx.stroke(); }
+      const sx=cx+sat.x*osc, sy=cy+sat.y*osc;
       ctx.beginPath(); ctx.arc(sx,sy,5,0,7); ctx.fillStyle=C.accent; ctx.fill();
-      arrow(ctx,sx,sy,sx+sat.vx*26,sy+sat.vy*26,C.accent,2);
-      ctx.setLineDash([3,4]); ctx.beginPath(); ctx.arc(cx,cy,P.dist,0,7); ctx.strokeStyle=C.line2||C.line; ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText("Dashed: the circular orbit at this distance · speed factor "+fmt(P.vfac,2)+"×",10,18);
+      arrow(ctx,sx,sy,Math.max(12,Math.min(W-12,sx+sat.vx*26)),Math.max(12,Math.min(H-12,sy+sat.vy*26)),C.accent,2);
+      captionPill(ctx,"Dashed: circular orbit here · speed "+fmt(P.vfac,2)+"×"+(osc<0.99?" · auto-zoom":""),10,20,C,W-20);
     }
   };
   S.setRunning(true);
@@ -3043,7 +3101,8 @@ SIMS["black-hole"]=function(S){
     S.setData([["Mass",fmt(P.mass,0),"×10⁶ M☉"],["Schwarzschild radius r_s",fmt(rs,1),"km ×10⁶ = "+fmt(rs,1)+"M km"],["Photon sphere",fmt(rs*1.5,1),"M km"],["ISCO (stable orbits)",fmt(rs*3,1),"M km"],["Clock at "+fmt(P.probe,1)+" r_s runs at",fmt(dilation*100,1),"% of far-away rate"],["1 hour there =",fmt(1/Math.max(dilation,0.01),2),"hours far away"]]);
   };
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const cx=W/2, cy=H/2, rsPx=26+P.mass*1.1;
+    const cx=W/2, cy=H/2;
+    const rsPx=Math.min(26+P.mass*1.1,(W/2-16)/Math.max(3.4,P.probe*0.83+0.5),(H/2-40)/Math.max(1.7,P.probe*0.57+0.4));
     const grd=ctx.createRadialGradient(cx,cy,rsPx,cx,cy,rsPx*4.6);
     grd.addColorStop(0,"rgba(232,161,58,"+(0.5*P.disk)+")"); grd.addColorStop(0.4,"rgba(217,72,15,"+(0.18*P.disk)+")"); grd.addColorStop(1,"rgba(0,0,0,0)");
     ctx.fillStyle=grd; ctx.fillRect(0,0,W,H);
@@ -3054,11 +3113,12 @@ SIMS["black-hole"]=function(S){
     ctx.beginPath(); ctx.arc(cx,cy,rsPx,0,7); ctx.fillStyle="#000"; ctx.fill(); ctx.strokeStyle="#3a3f46"; ctx.stroke();
     const px2=cx+Math.cos(-0.6)*rsPx*P.probe, py2=cy+Math.sin(-0.6)*rsPx*P.probe;
     ctx.beginPath(); ctx.arc(px2,py2,5,0,7); ctx.fillStyle=C.good; ctx.fill();
-    ctx.fillStyle=C.ink2; ctx.font="11px IBM Plex Mono";
-    ctx.fillText("event horizon (r_s)",cx+rsPx+8,cy-4);
-    ctx.fillStyle=C.ink3; ctx.fillText("photon sphere 1.5 r_s",cx+rsPx*1.5+8,cy-rsPx*0.8);
-    ctx.fillStyle=C.good; ctx.fillText("test clock",px2+9,py2+3);
-    ctx.fillStyle=C.ink3; ctx.fillText("Accretion disk: infalling gas heated to millions of degrees. Light bending (lensing) simplified.",10,H-10);
+    ctx.font="11px IBM Plex Mono"; ctx.textAlign="center";
+    ctx.fillStyle=C.ink2; ctx.fillText("event horizon (r_s)",cx,cy+rsPx+18);
+    ctx.fillStyle=C.ink3; ctx.fillText("photon sphere 1.5 r_s",cx,Math.max(16,cy-rsPx*1.5-8));
+    ctx.textAlign="left";
+    ctx.fillStyle=C.good; ctx.fillText("test clock",px2>W-84?px2-70:px2+9,py2+3);
+    captionPill(ctx,"Accretion disk — gas heated to millions of degrees.",10,H-10,C,W-20);
   };
   S.setRunning(true);
 };
@@ -3113,7 +3173,7 @@ SIMS.sorting=function(S){
   S.draw=function(){ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const bw=W/arr.length;
     arr.forEach((v,i)=>{ const h=v*(H-30); ctx.fillStyle=done?C.good:(i===marks.a||i===marks.b)?C.accent:C.ink2; ctx.fillRect(i*bw+0.5,H-h,bw-1,h); });
-    ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono"; ctx.fillText(done?"Sorted — "+cmp.toLocaleString()+" comparisons, "+swp.toLocaleString()+" swaps":gen?"Comparing the highlighted pair…":"Shuffle, then Sort. Red bars are being compared or swapped.",10,16);
+    captionPill(ctx,done?"Sorted — "+cmp.toLocaleString()+" comparisons, "+swp.toLocaleString()+" swaps":gen?"Comparing the highlighted pair…":"Shuffle, then Sort. Red = compared/swapped.",10,20,C,W-20);
   };
   shuffle();
 };
@@ -3224,8 +3284,10 @@ SIMS.neural=function(S){
       ctx.fillStyle=l===0?C.panel2:(a>0.66?C.accent:a>0.4?C.warn:C.panel2); ctx.fill(); ctx.strokeStyle=C.ink2; ctx.lineWidth=1.6; ctx.stroke();
       ctx.fillStyle=(l>0&&a>0.4)?"#fff":C.ink; ctx.font="bold 9px IBM Plex Mono"; ctx.textAlign="center"; ctx.fillText(fmt(a,2),pos[l][i][0],pos[l][i][1]+3); ctx.textAlign="left"; } });
     ctx.fillStyle=C.ink3; ctx.font="11px IBM Plex Mono";
-    ctx.fillText("INPUT",xs[0]-16,24); ctx.fillText("OUTPUT → class "+(acts[L-1][0]>acts[L-1][1]?"1":"2"),xs[L-1]-30,24);
-    ctx.fillText("Blue edge: positive weight · Red edge: negative · thickness = |weight| · neuron label = activation",10,H-8);
+    ctx.fillText("INPUT",Math.max(8,xs[0]-16),24);
+    const outTxt="OUTPUT → class "+(acts[L-1][0]>acts[L-1][1]?"1":"2");
+    ctx.fillText(outTxt,Math.min(xs[L-1]-30,W-8-ctx.measureText(outTxt).width),24);
+    captionPill(ctx,"Blue edge: + weight · Red: − weight · thickness = |weight|",10,H-10,C,W-20);
   };
   build();
 };
@@ -3245,11 +3307,14 @@ function labAxes(S,xmin,xmax,ymin,ymax,padL){
   const L=padL||44,R=16,T=18,B=34;
   const X=x=>L+(x-xmin)/(xmax-xmin)*(W-L-R), Y=y=>H-B-(y-ymin)/(ymax-ymin)*(H-T-B);
   ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.font="9.5px IBM Plex Mono"; ctx.fillStyle=C.ink3;
-  const stepX=Math.pow(10,Math.floor(Math.log10((xmax-xmin)/6))), stepY=Math.pow(10,Math.floor(Math.log10((ymax-ymin)/5)));
-  let guard=0;
-  for(let x=Math.ceil(xmin/stepX)*stepX;x<=xmax&&guard++<80;x+=stepX){ ctx.beginPath();ctx.moveTo(X(x),T);ctx.lineTo(X(x),H-B);ctx.stroke(); ctx.fillText(fmt(x,stepX<1?1:0),X(x)-6,H-B+14); }
-  guard=0;
-  for(let y=Math.ceil(ymin/stepY)*stepY;y<=ymax&&guard++<80;y+=stepY){ ctx.beginPath();ctx.moveTo(L,Y(y));ctx.lineTo(W-R,Y(y));ctx.stroke(); ctx.fillText(fmt(y,stepY<1?1:0),6,Y(y)+3); }
+  const niceStep=raw=>{ const pw=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/pw; return (f<=1?1:f<=2?2:f<=5?5:10)*pw; };
+  const dec=st=>st>=1?0:st>=0.1?1:st>=0.01?2:3;
+  const stepX=niceStep((xmax-xmin)/Math.max(3,Math.floor((W-L-R)/46))), stepY=niceStep((ymax-ymin)/Math.max(3,Math.floor((H-T-B)/26)));
+  let guard=0; ctx.textAlign="center";
+  for(let x=Math.ceil(xmin/stepX)*stepX;x<=xmax+1e-9&&guard++<80;x+=stepX){ ctx.beginPath();ctx.moveTo(X(x),T);ctx.lineTo(X(x),H-B);ctx.stroke(); ctx.fillText(fmt(x,dec(stepX)),Math.max(L+8,Math.min(W-R-8,X(x))),H-B+14); }
+  guard=0; ctx.textAlign="right";
+  for(let y=Math.ceil(ymin/stepY)*stepY;y<=ymax+1e-9&&guard++<80;y+=stepY){ ctx.beginPath();ctx.moveTo(L,Y(y));ctx.lineTo(W-R,Y(y));ctx.stroke(); ctx.fillText(fmt(y,dec(stepY)),L-5,Y(y)+3); }
+  ctx.textAlign="left";
   ctx.strokeStyle=C.ink2; ctx.lineWidth=1.4;
   if(ymin<0&&ymax>0){ ctx.beginPath();ctx.moveTo(L,Y(0));ctx.lineTo(W-R,Y(0));ctx.stroke(); }
   if(xmin<0&&xmax>0){ ctx.beginPath();ctx.moveTo(X(0),T);ctx.lineTo(X(0),H-B);ctx.stroke(); }
@@ -3258,6 +3323,12 @@ function labAxes(S,xmin,xmax,ymin,ymax,padL){
 function curve(ctx,pts,col,w,dash){ if(pts.length<2)return; ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.strokeStyle=col; ctx.lineWidth=w||2; if(dash)ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); }
 function dotAt(ctx,x,y,r,col){ ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=col;ctx.fill(); }
 function labLabel(ctx,txt,x,y,col,align){ ctx.font="11px IBM Plex Mono"; ctx.fillStyle=col; ctx.textAlign=align||"left"; ctx.fillText(txt,Math.round(x),Math.round(y)); ctx.textAlign="left"; }
+function fitText(ctx,txt,maxW){ txt=String(txt); if(ctx.measureText(txt).width<=maxW)return txt; while(txt.length>1&&ctx.measureText(txt+"\u2026").width>maxW)txt=txt.slice(0,-1); return txt+"\u2026"; }
+function captionPill(ctx,txt,x,y,C,maxW){ ctx.font="11px IBM Plex Mono"; const t=fitText(ctx,txt,maxW||1e9),w=ctx.measureText(t).width+16;
+  ctx.save(); ctx.globalAlpha=0.92; ctx.fillStyle=C.panel; ctx.fillRect(x,y-14,w,20); ctx.globalAlpha=1;
+  ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.strokeRect(x+0.5,y-13.5,w-1,19);
+  ctx.fillStyle=C.ink2; ctx.textAlign="left"; ctx.fillText(t,x+8,y); ctx.restore(); return w; }
+function clipPlot(ctx,A,W,H){ ctx.save(); ctx.beginPath(); ctx.rect(A.L,A.T,W-A.L-A.R,H-A.T-A.B); ctx.clip(); }
 function recordSample(S,obj){ S.samples.push(obj); if(S.samples.length>600)S.samples.shift(); if(S.refreshSamples)S.refreshSamples(); }
 const QUALITY_N={low:0.45,medium:0.75,high:1};
 function qualityScale(){ const q=QUALITY_N[window.SANDBOX_QUALITY||"high"]||1; return window.__SANDBOX_COMPARE?q*0.65:q; }
@@ -3289,8 +3360,8 @@ SIMS["free-fall"]=function(S){ const P=S.params;
     ctx.strokeStyle=C.ink3; ctx.setLineDash([4,4]); ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,gy);ctx.stroke(); ctx.setLineDash([]);
     S._view={gy,sc,x};
     dotAt(ctx,x,y,9+Math.min(10,P.mass*0.25),C.accent);
-    if(st.v<-0.1) arrow(ctx,x+26,y,x+26,y+Math.min(70,Math.abs(st.v)*1.6),C.bad,2.4);
-    labLabel(ctx,"v = "+fmt(Math.abs(st.v),1)+" m/s",x+34,y+4,C.ink2);
+    if(st.v<-0.1) arrow(ctx,x+26,y,x+26,Math.min(gy-2,y+Math.min(70,Math.abs(st.v)*1.6)),C.bad,2.4);
+    labLabel(ctx,"v = "+fmt(Math.abs(st.v),1)+" m/s",x+34,Math.max(16,Math.min(gy-8,y+4)),C.ink2);
     const tVac=Math.sqrt(2*P.h0/P.g), vVac=Math.sqrt(2*P.g*P.h0), vt=P.dragk>0?Math.sqrt(P.mass*P.g/P.dragk):Infinity;
     S.setData([["Time",fmt(st.t,2),"s"],["Height",fmt(st.y,1),"m"],["Speed",fmt(Math.abs(st.v),2),"m/s"],["Acceleration",fmt(P.g-(P.dragk/P.mass)*st.v*st.v,2),"m/s²"],["Vacuum fall time",fmt(tVac,2),"s"],["Vacuum impact speed",fmt(vVac,1),"m/s"],["Terminal velocity",isFinite(vt)?fmt(vt,1):"∞ (no drag)","m/s"],["KE",fmt(0.5*P.mass*st.v*st.v,0),"J"],["PE",fmt(P.mass*P.g*st.y,0),"J"]]);
     drawLineGraph(graph,[hist.y,hist.v],["height m","speed m/s"],[C.accent,C.ink2]);
@@ -3335,12 +3406,13 @@ SIMS.friction=function(S){ const P=S.params;
     if(Math.floor(st.t*5)!==Math.floor((st.t-dt)*5)) recordSample(S,{t:+st.t.toFixed(2),position:+st.s.toFixed(3),velocity:+st.v.toFixed(3),accel:+f.acc.toFixed(3)});
   };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H); const f=forces();
-    const ox=54,oy=H-52,len=Math.min(W-130,520), ex=ox+len*Math.cos(f.th), ey=oy-len*Math.sin(f.th);
+    const ox=54,oy=H-52,len=Math.min(W-130,520,(H-118)/Math.max(Math.sin(f.th),0.02)), ex=ox+len*Math.cos(f.th), ey=oy-len*Math.sin(f.th);
     ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ex,ey);ctx.lineTo(ex,oy);ctx.closePath();ctx.fillStyle=C.panel2;ctx.fill();ctx.strokeStyle=C.ink2;ctx.lineWidth=2;ctx.stroke();
     const sc=len/10, bx=ox+st.s*sc*Math.cos(f.th), by=oy-st.s*sc*Math.sin(f.th);
     ctx.save();ctx.translate(bx,by);ctx.rotate(-f.th);ctx.fillStyle=C.accent;ctx.fillRect(-19,-34,38,34);ctx.restore();
     arrow(ctx,bx,by-17,bx,by-17+Math.min(64,f.mg*0.22),C.bad,2.2); labLabel(ctx,"mg",bx+5,by+34,C.bad);
-    arrow(ctx,bx,by-17,bx-Math.sin(f.th)*Math.min(60,f.N*0.2),by-17-Math.cos(f.th)*Math.min(60,f.N*0.2),C.ink2,2.2); labLabel(ctx,"N",bx-Math.sin(f.th)*64-8,by-17-Math.cos(f.th)*64,C.ink2);
+    arrow(ctx,bx,by-17,Math.max(10,bx-Math.sin(f.th)*Math.min(60,f.N*0.2)),Math.max(12,by-17-Math.cos(f.th)*Math.min(60,f.N*0.2)),C.ink2,2.2);
+    labLabel(ctx,"N",Math.max(10,bx-Math.sin(f.th)*64-8),Math.max(16,by-17-Math.cos(f.th)*64),C.ink2);
     ctx.beginPath();ctx.arc(ox,oy,44,-f.th,0);ctx.strokeStyle=C.accent;ctx.stroke(); labLabel(ctx,"θ = "+fmt(P.angle,1)+"°",ox+50,oy-8,C.accent);
     labLabel(ctx,f.state,16,22,f.acc===0?C.good:C.accent);
     const slip=Math.atan(P.mus)*180/Math.PI;
@@ -3368,14 +3440,16 @@ SIMS["circular-motion"]=function(S){ const P=S.params;
   S.update=dt=>{ a+=P.omega*dt; t+=dt;
     if(Math.floor(t*5)!==Math.floor((t-dt)*5)) recordSample(S,{t:+t.toFixed(2),angle:+(a%(2*Math.PI)).toFixed(3),speed:+(P.omega*P.radius).toFixed(3)}); };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const cx=W/2,cy=H/2,R=Math.min(W,H)*0.36*(0.45+P.radius/12*0.75);
+    const cx=W/2,cy=H/2,R=Math.min(W,H)*0.33*(0.45+P.radius/12*0.75);
     ctx.strokeStyle=C.line;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
     const x=cx+R*Math.cos(a),y=cy-R*Math.sin(a), v=P.omega*P.radius, ac=v*v/P.radius;
     ctx.strokeStyle=C.ink3;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([]);
     dotAt(ctx,cx,cy,4,C.ink2); dotAt(ctx,x,y,10,C.accent);
     if(P.vectors){ const tx=-Math.sin(a),ty=-Math.cos(a);
-      arrow(ctx,x,y,x+tx*58,y+ty*58,C.good,2.4); labLabel(ctx,"v (tangent)",x+tx*62,y+ty*62,C.good);
-      arrow(ctx,x,y,x+(cx-x)*0.42,y+(cy-y)*0.42,C.bad,2.4); labLabel(ctx,"a (to centre)",x+(cx-x)*0.46,y+(cy-y)*0.46,C.bad); }
+      arrow(ctx,x,y,Math.max(12,Math.min(W-12,x+tx*48)),Math.max(12,Math.min(H-12,y+ty*48)),C.good,2.4);
+      labLabel(ctx,"v (tangent)",Math.max(8,Math.min(W-78,x+tx*54)),Math.max(16,Math.min(H-8,y+ty*54)),C.good);
+      arrow(ctx,x,y,x+(cx-x)*0.42,y+(cy-y)*0.42,C.bad,2.4);
+      labLabel(ctx,"a (to centre)",Math.max(8,Math.min(W-86,x+(cx-x)*0.46+6)),Math.max(16,Math.min(H-8,y+(cy-y)*0.46)),C.bad); }
     const T=2*Math.PI/P.omega;
     S.setData([["Tangential speed v = ωr",fmt(v,2),"m/s"],["Centripetal accel. v²/r",fmt(ac,2),"m/s²"],["Centripetal force",fmt(P.mass*ac,1),"N"],["Period T = 2π/ω",fmt(T,2),"s"],["Frequency",fmt(1/T,3),"Hz"],["Revolutions",fmt(a/(2*Math.PI),2),""],["KE",fmt(0.5*P.mass*v*v,1),"J"],["Angle",fmt((a*180/Math.PI)%360,0),"°"]]);
   };
@@ -3412,8 +3486,8 @@ SIMS["electric-field"]=function(S){ const P=S.params;
       labLabel(ctx,c[1]>0?"+":"−",A.X(c[0])-3,A.Y(0)+4,"#fff"); });
     const f=field(P.probeX,P.probeY),m=Math.hypot(f.ex,f.ey);
     dotAt(ctx,A.X(P.probeX),A.Y(P.probeY),6,C.accent);
-    if(m>0) arrow(ctx,A.X(P.probeX),A.Y(P.probeY),A.X(P.probeX)+f.ex/m*44,A.Y(P.probeY)-f.ey/m*44,C.accent,2.6);
-    labLabel(ctx,"probe",A.X(P.probeX)+9,A.Y(P.probeY)-8,C.accent);
+    if(m>0) arrow(ctx,A.X(P.probeX),A.Y(P.probeY),Math.max(A.L,Math.min(S.W-A.R,A.X(P.probeX)+f.ex/m*44)),Math.max(A.T,Math.min(S.H-A.B,A.Y(P.probeY)-f.ey/m*44)),C.accent,2.6);
+    labLabel(ctx,"probe",A.X(P.probeX)>S.W-80?A.X(P.probeX)-42:A.X(P.probeX)+9,Math.max(16,A.Y(P.probeY)-8),C.accent);
     const F=K*Math.abs(P.q1*P.q2)*1e-12/(P.sep*P.sep);
     S.setData([["|E| at probe",fmt(m,0),"N/C"],["Ex",fmt(f.ex,0),"N/C"],["Ey",fmt(f.ey,0),"N/C"],["Potential V",fmt(f.V,0),"V"],["Force between charges",fmt(F,4),"N"],["Interaction",P.q1*P.q2<0?"Attractive":P.q1*P.q2>0?"Repulsive":"—",""]]);
   };
@@ -3440,14 +3514,16 @@ SIMS["magnetic-field"]=function(S){ const P=S.params;
     for(let i=0;i<sub;i++){ const ax=-q*(st.vy*P.B), ay=q*(st.vx*P.B-P.E);
       st.vx+=ax*h; st.vy+=ay*h; st.x+=st.vx*h; st.y+=st.vy*h; st.t+=h; }
     st.trail.push([st.x,st.y]); if(st.trail.length>900)st.trail.shift();
-    if(Math.abs(st.x)>9||Math.abs(st.y)>6){ S.showMsg("Particle left the field region — resetting.",2500); S.resetFn(); }
+    if(Math.abs(st.x)>6.85||Math.abs(st.y)>4.25){ S.showMsg("Particle left the field region — resetting.",2500); S.resetFn(); }
     if(Math.floor(st.t*4)!==Math.floor((st.t-dt)*4)) recordSample(S,{t:+st.t.toFixed(2),x:+st.x.toFixed(2),y:+st.y.toFixed(2),speed:+Math.hypot(st.vx,st.vy).toFixed(3)});
   };
   S.draw=()=>{ const A=labAxes(S,-7,7,-4.4,4.4),{ctx}=S,C=A.C;
     ctx.strokeStyle=C.ink3; for(let gx=-6;gx<=6;gx+=1.5)for(let gy=-3.6;gy<=3.6;gy+=1.2){
       ctx.beginPath();ctx.moveTo(A.X(gx)-4,A.Y(gy)-4);ctx.lineTo(A.X(gx)+4,A.Y(gy)+4);ctx.moveTo(A.X(gx)+4,A.Y(gy)-4);ctx.lineTo(A.X(gx)-4,A.Y(gy)+4);ctx.stroke(); }
-    labLabel(ctx,"× = B into page",12,18,C.ink3);
+    captionPill(ctx,"× = B into page",12,20,C,S.W-24);
+    clipPlot(ctx,A,S.W,S.H);
     curve(ctx,st.trail.map(p=>[A.X(p[0]),A.Y(p[1])]),C.accent,2);
+    ctx.restore();
     dotAt(ctx,A.X(st.x),A.Y(st.y),8,(P.q<0)?"#4f9dd8":C.bad);
     const spd=Math.hypot(st.vx,st.vy), r=P.B>0?spd/P.B:Infinity;
     S.setData([["Speed",fmt(spd,3),"×10⁶ m/s"],["Speed change",fmt(spd-P.v,3),"(B does no work)"],["Orbit radius mv/|q|B",isFinite(r)?fmt(r,2):"∞","units"],["Magnetic force |q|vB",fmt(spd*P.B,2),"scaled"],["Electric force |q|E",fmt(P.E,2),"scaled"],["Selector condition E=vB",fmt(P.v*P.B,2),"×10⁶ V/m"],["Position",fmt(st.x,1)+", "+fmt(st.y,1),""]]);
@@ -3474,7 +3550,7 @@ SIMS.optics=function(S){ const P=S.params;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const f=P.kind==="concave"?-P.f:P.f, di=1/(1/f-1/P.do), m=-di/P.do, hi=m*P.ho;
     const diC=isFinite(di)?clamp(di,-400,400):400, hiC=isFinite(hi)?clamp(hi,-80,80):80;
-    const cx=W*0.52, cy=H/2, sc=Math.min((W*0.44)/Math.max(P.do,Math.abs(diC),20),(H*0.4)/Math.max(P.ho,Math.abs(hiC),6));
+    const cx=W*0.52, cy=H/2, sc=Math.min((W*0.44)/Math.max(P.do,Math.abs(diC),P.f,20),(H*0.4)/Math.max(P.ho,Math.abs(hiC),6));
     ctx.strokeStyle=C.ink3;ctx.beginPath();ctx.moveTo(10,cy);ctx.lineTo(W-10,cy);ctx.stroke();
     ctx.strokeStyle=C.ink2;ctx.lineWidth=2.4;
     if(P.kind==="mirror"){ ctx.beginPath();ctx.arc(cx+70,cy,76,Math.PI*0.72,Math.PI*1.28);ctx.stroke(); }
@@ -3482,7 +3558,7 @@ SIMS.optics=function(S){ const P=S.params;
       const dir=P.kind==="convex"?1:-1;
       [[cy-74,-1],[cy+74,1]].forEach(p=>{ ctx.beginPath();ctx.moveTo(cx,p[0]);ctx.lineTo(cx-7*dir,p[0]-p[1]*11*dir);ctx.moveTo(cx,p[0]);ctx.lineTo(cx+7*dir,p[0]-p[1]*11*dir);ctx.stroke(); }); }
     const ox=cx-P.do*sc, oy=cy-P.ho*sc;
-    arrow(ctx,ox,cy,ox,oy,C.accent,3); labLabel(ctx,"object",ox-16,cy+18,C.accent);
+    arrow(ctx,ox,cy,ox,oy,C.accent,3); labLabel(ctx,"object",Math.max(8,ox-16),cy+18,C.accent);
     const imgX=P.kind==="mirror"?cx-diC*sc:cx+diC*sc, imgY=cy-hiC*sc;
     const real=di>0;
     ctx.lineWidth=1.6;
@@ -3490,7 +3566,7 @@ SIMS.optics=function(S){ const P=S.params;
     curve(ctx,[[ox,oy],[cx,cy],[imgX,imgY]],"#4f9dd8",1.6,real?null:[5,4]);
     const fx=P.kind==="mirror"?cx-f*sc:cx+f*sc;
     curve(ctx,[[ox,oy],[fx,cy]],C.warn,1.4,[3,4]);
-    if(isFinite(di)&&Math.abs(di)<400){ arrow(ctx,imgX,cy,imgX,imgY,real?C.bad:C.ink3,3); labLabel(ctx,real?"real image":"virtual image",imgX-24,cy+18,real?C.bad:C.ink3); }
+    if(isFinite(di)&&Math.abs(di)<400){ arrow(ctx,imgX,cy,imgX,imgY,real?C.bad:C.ink3,3); labLabel(ctx,real?"real image":"virtual image",Math.max(8,Math.min(W-88,imgX-24)),cy+18,real?C.bad:C.ink3); }
     dotAt(ctx,cx-f*sc,cy,3.5,C.ink2); dotAt(ctx,cx+f*sc,cy,3.5,C.ink2);
     labLabel(ctx,"F",cx-f*sc-3,cy-8,C.ink2); labLabel(ctx,"F",cx+f*sc-3,cy-8,C.ink2);
     S.setData([["Image distance di",isFinite(di)?fmt(di,1):"∞ (at infinity)","cm"],["Magnification m",fmt(m,2),"×"],["Image height",fmt(Math.abs(hi),1),"cm"],["Orientation",m<0?"Inverted":"Upright",""],["Nature",real?"Real (projectable)":"Virtual",""],["Lens power",fmt(100/f,2),"dioptres"],["Check 1/f",fmt(1/P.do+1/di,4),"= 1/"+fmt(f,1)]]);
@@ -3524,7 +3600,7 @@ SIMS.fluids=function(S){ const P=S.params;
       p.vx+=(vx-p.vx)*Math.min(1,h*6); p.vy+=(vy-p.vy)*Math.min(1,h*6);
       p.x+=p.vx*h; p.y+=p.vy*h;
       const d=Math.hypot(p.x,p.y); if(d<R+0.06&&d>0){ p.x*= (R+0.06)/d; p.y*=(R+0.06)/d; }
-      if(p.x>7.4||Math.abs(p.y)>4.4) spawn(p,false);
+      if(p.x>6.95||Math.abs(p.y)>4.15) spawn(p,false);
     }); }
     if(Math.floor(t*2)!==Math.floor((t-dt)*2)) recordSample(S,{t:+t.toFixed(1),reynolds:+(P.density*P.flow*2*P.obs/(P.visc*10)).toFixed(0),dynamicPressure:+(0.5*P.density*P.flow*P.flow).toFixed(0)});
   };
@@ -3532,7 +3608,7 @@ SIMS.fluids=function(S){ const P=S.params;
     ps.forEach(p=>{ const sp=Math.hypot(p.vx,p.vy), f=clamp(sp/(P.flow*2),0,1);
       dotAt(ctx,A.X(p.x),A.Y(p.y),2.1,f>0.66?C.bad:f>0.4?C.accent:"#4f9dd8"); });
     ctx.beginPath();ctx.arc(A.X(0),A.Y(0),Math.abs(A.X(P.obs)-A.X(0)),0,7);ctx.fillStyle=C.panel;ctx.fill();ctx.strokeStyle=C.ink2;ctx.lineWidth=2;ctx.stroke();
-    labLabel(ctx,"flow →",12,18,C.ink3);
+    captionPill(ctx,"flow →",12,20,C,S.W-24);
     const Re=P.density*P.flow*2*P.obs/(P.visc*10), q=0.5*P.density*P.flow*P.flow;
     S.setData([["Reynolds number (scaled)",fmt(Re,0),""],["Regime",Re<2300?"Laminar":Re<4000?"Transitional":"Turbulent",""],["Dynamic pressure ½ρv²",fmt(q,0),"Pa"],["Max speed at shoulder ≈2v",fmt(2*P.flow,1),"m/s"],["Particles",ps.length,""],["Viscosity",fmt(P.visc,2),"scaled"]]);
   };
@@ -3557,15 +3633,16 @@ SIMS.quadratic=function(S){ const P=S.params;
   S.transport=false;
   S.draw=()=>{ const A=labAxes(S,-7,7,-10,14),{ctx}=S,C=A.C;
     const f=x=>P.a*x*x+P.b*x+P.c, pts=[];
-    for(let x=-7;x<=7;x+=0.08)pts.push([A.X(x),A.Y(clamp(f(x),-12,16))]);
-    curve(ctx,pts,C.accent,2.6);
+    for(let x=-7;x<=7;x+=0.08)pts.push([A.X(x),A.Y(f(x))]);
+    clipPlot(ctx,A,S.W,S.H); curve(ctx,pts,C.accent,2.6); ctx.restore();
     const D=P.b*P.b-4*P.a*P.c, vx=P.a!==0?-P.b/(2*P.a):0, vy=f(vx);
-    if(P.a!==0){ dotAt(ctx,A.X(vx),A.Y(clamp(vy,-10,14)),5,C.good); labLabel(ctx,"vertex ("+fmt(vx,2)+", "+fmt(vy,2)+")",A.X(vx)+8,A.Y(clamp(vy,-10,14))-8,C.good); }
+    if(P.a!==0&&Math.abs(vx)<=7&&vy>=-10&&vy<=14){ dotAt(ctx,A.X(vx),A.Y(vy),5,C.good);
+      labLabel(ctx,"vertex ("+fmt(vx,2)+", "+fmt(vy,2)+")",Math.min(A.X(vx)+8,S.W-150),Math.max(16,A.Y(vy)-8),C.good); }
     let roots="none (complex)";
     if(P.a!==0&&D>=0){ const r1=(-P.b-Math.sqrt(D))/(2*P.a),r2=(-P.b+Math.sqrt(D))/(2*P.a);
       [r1,r2].forEach(r=>{ if(Math.abs(r)<=7)dotAt(ctx,A.X(r),A.Y(0),5,C.bad); });
       roots=fmt(r1,3)+" , "+fmt(r2,3); }
-    labLabel(ctx,"y = "+fmt(P.a,1)+"x² "+(P.b<0?"− ":" + ")+fmt(Math.abs(P.b),1)+"x "+(P.c<0?"− ":" + ")+fmt(Math.abs(P.c),1),52,22,C.ink2);
+    captionPill(ctx,"y = "+fmt(P.a,1)+"x² "+(P.b<0?"− ":" + ")+fmt(Math.abs(P.b),1)+"x "+(P.c<0?"− ":" + ")+fmt(Math.abs(P.c),1),52,22,C,S.W-64);
     S.setData([["Discriminant b²−4ac",fmt(D,2),""],["Roots",roots,""],["Vertex x = −b/2a",fmt(vx,3),""],["Vertex y",fmt(vy,3),""],["Axis of symmetry","x = "+fmt(vx,2),""],["y-intercept",fmt(P.c,2),""],["Opens",P.a>0?"Upward (minimum)":P.a<0?"Downward (maximum)":"Not quadratic (a=0)",""]]);
   };
 };
@@ -3588,7 +3665,8 @@ SIMS["trig-explorer"]=function(S){ const P=S.params;
   let t=0;
   S.resetFn=()=>{t=0;};
   S.update=dt=>{t+=dt;};
-  S.draw=()=>{ const A=labAxes(S,-7,7,-4,4),{ctx}=S,C=A.C;
+  S.draw=()=>{ const yr=Math.max(4,P.amp+Math.abs(P.offset)+0.4);
+    const A=labAxes(S,-7,7,-yr,yr),{ctx}=S,C=A.C;
     const base=P.fn==="sin"?Math.sin:Math.cos, f=x=>P.amp*base(P.freq*x+P.phase-t*0)+P.offset;
     const pts=[]; for(let x=-7;x<=7;x+=0.05)pts.push([A.X(x),A.Y(f(x))]);
     curve(ctx,pts,C.accent,2.6);
@@ -3618,18 +3696,21 @@ SIMS.vectors=function(S){ const P=S.params;
   S.addSlider("by",{label:"B y-component",min:-6,max:6,step:0.25,val:3});
   S.addSelect("op",{label:"Operation shown",val:"add",options:[{value:"add",label:"A + B"},{value:"sub",label:"A − B"},{value:"proj",label:"Projection of A onto B"}]});
   S.transport=false;
-  S.draw=()=>{ const A=labAxes(S,-8,8,-6,6),{ctx}=S,C=A.C;
-    const a=[P.ax,P.ay],b=[P.bx,P.by];
-    arrow(ctx,A.X(0),A.Y(0),A.X(a[0]),A.Y(a[1]),C.accent,3); labLabel(ctx,"A",A.X(a[0])+7,A.Y(a[1])-6,C.accent);
-    arrow(ctx,A.X(0),A.Y(0),A.X(b[0]),A.Y(b[1]),"#4f9dd8",3); labLabel(ctx,"B",A.X(b[0])+7,A.Y(b[1])-6,"#4f9dd8");
+  S.draw=()=>{ const a=[P.ax,P.ay],b=[P.bx,P.by];
     const dot=a[0]*b[0]+a[1]*b[1], ma=Math.hypot(...a), mb=Math.hypot(...b);
     let r,label;
-    if(P.op==="add"){ r=[a[0]+b[0],a[1]+b[1]]; label="A+B";
-      ctx.strokeStyle=C.line;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(A.X(a[0]),A.Y(a[1]));ctx.lineTo(A.X(r[0]),A.Y(r[1]));ctx.lineTo(A.X(b[0]),A.Y(b[1]));ctx.stroke();ctx.setLineDash([]); }
+    if(P.op==="add"){ r=[a[0]+b[0],a[1]+b[1]]; label="A+B"; }
     else if(P.op==="sub"){ r=[a[0]-b[0],a[1]-b[1]]; label="A−B"; }
-    else { const k=mb?dot/(mb*mb):0; r=[b[0]*k,b[1]*k]; label="proj_B(A)";
-      ctx.strokeStyle=C.line;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(A.X(a[0]),A.Y(a[1]));ctx.lineTo(A.X(r[0]),A.Y(r[1]));ctx.stroke();ctx.setLineDash([]); }
-    arrow(ctx,A.X(0),A.Y(0),A.X(r[0]),A.Y(r[1]),C.good,3); labLabel(ctx,label,A.X(r[0])+7,A.Y(r[1])+14,C.good);
+    else { const k=mb?dot/(mb*mb):0; r=[b[0]*k,b[1]*k]; label="proj_B(A)"; }
+    const rx=Math.max(8,Math.abs(a[0]),Math.abs(b[0]),Math.abs(r[0]))+1.2;
+    const ry=Math.max(6,Math.abs(a[1]),Math.abs(b[1]),Math.abs(r[1]))+1.2;
+    const A=labAxes(S,-rx,rx,-ry,ry),{ctx}=S,C=A.C;
+    const lab=(txt,x,y,col)=>labLabel(ctx,txt,Math.max(8,Math.min(S.W-70,x)),Math.max(16,Math.min(S.H-40,y)),col);
+    arrow(ctx,A.X(0),A.Y(0),A.X(a[0]),A.Y(a[1]),C.accent,3); lab("A",A.X(a[0])+7,A.Y(a[1])-6,C.accent);
+    arrow(ctx,A.X(0),A.Y(0),A.X(b[0]),A.Y(b[1]),"#4f9dd8",3); lab("B",A.X(b[0])+7,A.Y(b[1])-6,"#4f9dd8");
+    if(P.op==="add"){ ctx.strokeStyle=C.line;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(A.X(a[0]),A.Y(a[1]));ctx.lineTo(A.X(r[0]),A.Y(r[1]));ctx.lineTo(A.X(b[0]),A.Y(b[1]));ctx.stroke();ctx.setLineDash([]); }
+    else if(P.op==="proj"){ ctx.strokeStyle=C.line;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(A.X(a[0]),A.Y(a[1]));ctx.lineTo(A.X(r[0]),A.Y(r[1]));ctx.stroke();ctx.setLineDash([]); }
+    arrow(ctx,A.X(0),A.Y(0),A.X(r[0]),A.Y(r[1]),C.good,3); lab(label,A.X(r[0])+7,A.Y(r[1])+14,C.good);
     const ang=ma&&mb?Math.acos(clamp(dot/(ma*mb),-1,1))*180/Math.PI:0;
     S.setData([["|A|",fmt(ma,3),""],["|B|",fmt(mb,3),""],["A · B (dot)",fmt(dot,3),""],["Angle between",fmt(ang,1),"°"],["A × B (2D, z)",fmt(a[0]*b[1]-a[1]*b[0],3),""],["Result",fmt(r[0],2)+", "+fmt(r[1],2),""],["|Result|",fmt(Math.hypot(...r),3),""],["Relationship",Math.abs(dot)<0.01?"Perpendicular":Math.abs(a[0]*b[1]-a[1]*b[0])<0.01?"Parallel":"General",""]]);
   };
@@ -3654,6 +3735,7 @@ SIMS.matrix=function(S){ const P=S.params;
   S.transport=false;
   S.draw=()=>{ const A=labAxes(S,-4.5,4.5,-3.4,3.4),{ctx}=S,C=A.C;
     const T=p=>[P.a*p[0]+P.b*p[1],P.c*p[0]+P.d*p[1]];
+    clipPlot(ctx,A,S.W,S.H);
     ctx.strokeStyle=C.line;ctx.lineWidth=1;
     for(let i=-3;i<=3;i++){ curve(ctx,[[-3,i],[3,i]].map(p=>{const q=T(p);return[A.X(q[0]),A.Y(q[1])];}),C.line,1);
       curve(ctx,[[i,-3],[i,3]].map(p=>{const q=T(p);return[A.X(q[0]),A.Y(q[1])];}),C.line,1); }
@@ -3661,8 +3743,11 @@ SIMS.matrix=function(S){ const P=S.params;
     ctx.beginPath();sq.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
     ctx.fillStyle=C.accent;ctx.globalAlpha=0.16;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=C.accent;ctx.lineWidth=2;ctx.stroke();
     const e1=T([1,0]),e2=T([0,1]);
-    arrow(ctx,A.X(0),A.Y(0),A.X(e1[0]),A.Y(e1[1]),C.accent,3); labLabel(ctx,"col 1 = image of î",A.X(e1[0])+7,A.Y(e1[1]),C.accent);
-    arrow(ctx,A.X(0),A.Y(0),A.X(e2[0]),A.Y(e2[1]),"#4f9dd8",3); labLabel(ctx,"col 2 = image of ĵ",A.X(e2[0])+7,A.Y(e2[1]),"#4f9dd8");
+    arrow(ctx,A.X(0),A.Y(0),A.X(e1[0]),A.Y(e1[1]),C.accent,3);
+    arrow(ctx,A.X(0),A.Y(0),A.X(e2[0]),A.Y(e2[1]),"#4f9dd8",3);
+    ctx.restore();
+    labLabel(ctx,"col 1 = image of î",Math.max(8,Math.min(S.W-140,A.X(e1[0])+7)),Math.max(16,Math.min(S.H-40,A.Y(e1[1]))),C.accent);
+    labLabel(ctx,"col 2 = image of ĵ",Math.max(8,Math.min(S.W-140,A.X(e2[0])+7)),Math.max(16,Math.min(S.H-40,A.Y(e2[1]))),"#4f9dd8");
     const det=P.a*P.d-P.b*P.c, tr=P.a+P.d, disc=tr*tr/4-det;
     const eig=disc>=0?fmt(tr/2+Math.sqrt(disc),3)+" , "+fmt(tr/2-Math.sqrt(disc),3):"complex pair";
     S.setData([["Determinant ad−bc",fmt(det,3),""],["Area scaling |det|",fmt(Math.abs(det),3),"×"],["Orientation",det<0?"Flipped":det>0?"Preserved":"Collapsed (singular)",""],["Trace a+d",fmt(tr,3),""],["Eigenvalues",eig,""],["Invertible?",Math.abs(det)>1e-9?"Yes":"No",""]]);
@@ -3689,16 +3774,19 @@ SIMS.calculus=function(S){ const P=S.params;
     sqrt:{f:x=>Math.sqrt(Math.max(0,x+4)),d:x=>1/(2*Math.sqrt(Math.max(0.001,x+4))),F:x=>(2/3)*Math.pow(Math.max(0,x+4),1.5)}};
   S.draw=()=>{ const A=labAxes(S,-4.2,4.2,-4.5,6),{ctx}=S,C=A.C; const {f,d,F}=FNS[P.fn];
     const lo=Math.min(P.lo,P.hi),hi=Math.max(P.lo,P.hi),w=(hi-lo)/P.n; let riemann=0;
+    clipPlot(ctx,A,S.W,S.H);
     for(let i=0;i<P.n;i++){ const x=lo+i*w, y=f(x+ w/2); riemann+=y*w;
-      ctx.fillStyle=C.accent;ctx.globalAlpha=0.18;ctx.fillRect(A.X(x),A.Y(Math.max(0,y)),A.X(x+w)-A.X(x),A.Y(0)-A.Y(Math.max(0,y)));ctx.globalAlpha=1;
-      ctx.strokeStyle=C.line;ctx.strokeRect(A.X(x),A.Y(Math.max(0,y)),A.X(x+w)-A.X(x),A.Y(0)-A.Y(Math.max(0,y))); }
-    const pts=[]; for(let x=-4.2;x<=4.2;x+=0.05)pts.push([A.X(x),A.Y(clamp(f(x),-5,7))]);
+      const yTop=A.Y(Math.max(0,y)), yBot=A.Y(Math.min(0,y));
+      ctx.fillStyle=C.accent;ctx.globalAlpha=0.18;ctx.fillRect(A.X(x),yTop,A.X(x+w)-A.X(x),yBot-yTop);ctx.globalAlpha=1;
+      ctx.strokeStyle=C.line;ctx.strokeRect(A.X(x),yTop,A.X(x+w)-A.X(x),yBot-yTop); }
+    const pts=[]; for(let x=-4.2;x<=4.2;x+=0.05)pts.push([A.X(x),A.Y(f(x))]);
     curve(ctx,pts,C.accent,2.6);
     const x0=P.x0,y0=f(x0),slope=d(x0),sec=(f(x0+P.h)-y0)/P.h;
     curve(ctx,[[A.X(x0-1.6),A.Y(y0-slope*1.6)],[A.X(x0+1.6),A.Y(y0+slope*1.6)]],C.good,2.2);
     curve(ctx,[[A.X(x0),A.Y(y0)],[A.X(x0+P.h),A.Y(f(x0+P.h))]],"#4f9dd8",2.2,[5,4]);
     dotAt(ctx,A.X(x0),A.Y(y0),5,C.good); dotAt(ctx,A.X(x0+P.h),A.Y(f(x0+P.h)),4,"#4f9dd8");
-    labLabel(ctx,"tangent (green) · secant (blue dashed)",52,20,C.ink3);
+    ctx.restore();
+    captionPill(ctx,"tangent (green) · secant (blue dashed)",52,22,C,S.W-64);
     const exact=F(hi)-F(lo);
     S.setData([["f(x₀)",fmt(y0,3),""],["f′(x₀) exact",fmt(slope,4),""],["Secant slope Δy/h",fmt(sec,4),""],["Secant error",fmt(Math.abs(sec-slope),4),""],["∫ exact (F(b)−F(a))",fmt(exact,4),""],["Riemann sum (midpoint)",fmt(riemann,4),""],["Riemann error",fmt(Math.abs(riemann-exact),4),""],["Rectangles n",P.n,""]]);
   };
@@ -3724,7 +3812,11 @@ SIMS.parametric=function(S){ const P=S.params;
     if(P.kind==="spiral"){ const r=u/(4*Math.PI)*P.a/4; return [r*Math.cos(u*P.b/2),r*Math.sin(u*P.b/2)]; }
     return [(u-Math.sin(u))/4-1.6,(1-Math.cos(u))/2-0.7]; }
   S.update=dt=>{ t+=dt*P.speed*0.9; if(t>Math.PI*8)t=0; };
-  S.draw=()=>{ const A=labAxes(S,-1.5,1.5,-1.15,1.15),{ctx}=S,C=A.C;
+  S.draw=()=>{ let A;
+    if(P.kind==="spiral"){ const r=Math.max(1.5,P.a/2+0.25); A=labAxes(S,-r*1.35,r*1.35,-r,r); }
+    else if(P.kind==="cycloid") A=labAxes(S,-2.1,5.2,-1.05,0.85);
+    else A=labAxes(S,-1.5,1.5,-1.15,1.15);
+    const {ctx}=S,C=A.C;
     const full=[]; for(let u=0;u<=Math.PI*8;u+=0.02){const p=pt(u);full.push([A.X(p[0]),A.Y(p[1])]);}
     curve(ctx,full,C.line,1.4);
     const drawn=[]; for(let u=0;u<=t;u+=0.02){const p=pt(u);drawn.push([A.X(p[0]),A.Y(p[1])]);}
@@ -3761,14 +3853,20 @@ SIMS.graph3d=function(S){ const P=S.params;
   S.update=dt=>{ if(P.spin){ S.setParam("az",P.az+dt*18>180?-180:P.az+dt*18); } };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const az=P.az*Math.PI/180, el=P.el*Math.PI/180, f=F[P.fn];
-    const proj=(x,y,z)=>{ const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
-      const X=x*ca-y*sa, Y=x*sa+y*ca; return [W/2+X*46,H*0.58-(z*ce-Y*se)*46]; };
+    const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+    const projU=(x,y,z)=>{ const X=x*ca-y*sa, Y=x*sa+y*ca; return [X,-(z*ce-Y*se)]; };
     const N=22,range=3.4,quads=[];
     for(let i=0;i<N;i++)for(let j=0;j<N;j++){ const x=-range+2*range*i/N,y=-range+2*range*j/N,dx=2*range/N;
       const pts=[[x,y],[x+dx,y],[x+dx,y+dx],[x,y+dx]].map(p=>[p[0],p[1],f(p[0],p[1])*P.scale]);
       const depth=pts.reduce((s,p)=>s+(p[0]*Math.sin(az)+p[1]*Math.cos(az)),0)/4;
       quads.push({pts,depth,z:pts.reduce((s,p)=>s+p[2],0)/4}); }
     quads.sort((a,b)=>a.depth-b.depth);
+    let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+    const bboxPt=(x,y,z)=>{ const u=projU(x,y,z); mnx=Math.min(mnx,u[0]);mxx=Math.max(mxx,u[0]);mny=Math.min(mny,u[1]);mxy=Math.max(mxy,u[1]); };
+    quads.forEach(q=>q.pts.forEach(p=>bboxPt(p[0],p[1],p[2])));
+    bboxPt(4.1,0,0); bboxPt(0,4.1,0); bboxPt(0,0,3);
+    const gsc=Math.min((W-36)/Math.max(mxx-mnx,0.1),(H-36)/Math.max(mxy-mny,0.1));
+    const proj=(x,y,z)=>{ const u=projU(x,y,z); return [W/2+(u[0]-(mnx+mxx)/2)*gsc, H/2+(u[1]-(mny+mxy)/2)*gsc]; };
     quads.forEach(q=>{ ctx.beginPath(); q.pts.forEach((p,i)=>{const s=proj(p[0],p[1],p[2]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);}); ctx.closePath();
       const t=clamp((q.z+1.6)/3.4,0,1); ctx.fillStyle=t>0.66?C.accent:t>0.42?"#4f9dd8":C.ink3; ctx.globalAlpha=0.28+t*0.5; ctx.fill(); ctx.globalAlpha=1;
       ctx.strokeStyle=C.line;ctx.lineWidth=0.5;ctx.stroke(); });
@@ -3810,7 +3908,7 @@ SIMS["angle-lab"]=function(S){ const P=S.params;
     arrow(ctx,cx,cy,cx+R,cy,C.ink2,2.4);
     arrow(ctx,cx,cy,cx+R*Math.cos(th),cy-R*Math.sin(th),C.accent,2.8);
     dotAt(ctx,cx+R*Math.cos(th),cy-R*Math.sin(th),7,C.accent);
-    labLabel(ctx,"drag the orange point",16,20,C.ink3);
+    captionPill(ctx,"drag the orange point",16,20,C,W-32);
     const type=P.deg===0?"Zero":P.deg<90?"Acute":P.deg===90?"Right":P.deg<180?"Obtuse":P.deg===180?"Straight":P.deg<360?"Reflex":"Full turn";
     const prim=P.unit==="deg"?fmt(P.deg,0)+"°":P.unit==="rad"?fmt(th,3)+" rad":fmt(P.deg*200/180,1)+" gon";
     S.setData([["Angle",prim,""],["Degrees",fmt(P.deg,1),"°"],["Radians",fmt(th,4),"rad"],["Gradians",fmt(P.deg*200/180,2),"gon"],["Type",type,""],["Complement (90−θ)",P.deg<=90?fmt(90-P.deg,0)+"°":"—",""],["Supplement (180−θ)",P.deg<=180?fmt(180-P.deg,0)+"°":"—",""],["sin θ",fmt(Math.sin(th),3),""],["cos θ",fmt(Math.cos(th),3),""]]);
@@ -3835,8 +3933,7 @@ SIMS.transformations=function(S){ const P=S.params;
   S.addSlider("sy",{label:"Scale y",min:-2.5,max:2.5,step:0.1,val:0.9});
   S.addSelect("reflect",{label:"Reflection",val:"none",options:[{value:"none",label:"None"},{value:"x",label:"In x-axis"},{value:"y",label:"In y-axis"},{value:"yx",label:"In line y = x"}]});
   S.transport=false;
-  S.draw=()=>{ const A=labAxes(S,-6,6,-4.5,4.5),{ctx}=S,C=A.C;
-    const shape=[[0,0],[2.4,0],[2.4,1],[1.2,1],[1.2,2.2],[0,2.2]];
+  S.draw=()=>{ const shape=[[0,0],[2.4,0],[2.4,1],[1.2,1],[1.2,2.2],[0,2.2]];
     const th=P.rot*Math.PI/180;
     const M=(()=>{ let m=[P.sx,0,0,P.sy];
       if(P.reflect==="x")m=[m[0],m[1],-m[2],-m[3]];
@@ -3845,10 +3942,15 @@ SIMS.transformations=function(S){ const P=S.params;
       const co=Math.cos(th),si=Math.sin(th);
       return [co*m[0]-si*m[2],co*m[1]-si*m[3],si*m[0]+co*m[2],si*m[1]+co*m[3]]; })();
     const T=p=>[M[0]*p[0]+M[1]*p[1]+P.tx,M[2]*p[0]+M[3]*p[1]+P.ty];
+    const img=shape.map(T);
+    let rx=6,ry=4.5; shape.concat(img).forEach(p=>{ rx=Math.max(rx,Math.abs(p[0])+0.9); ry=Math.max(ry,Math.abs(p[1])+0.9); });
+    const A=labAxes(S,-rx,rx,-ry,ry),{ctx}=S,C=A.C;
     const drawShape=(pts,col,fill)=>{ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(A.X(p[0]),A.Y(p[1])):ctx.moveTo(A.X(p[0]),A.Y(p[1])));ctx.closePath();
       if(fill){ctx.fillStyle=col;ctx.globalAlpha=0.15;ctx.fill();ctx.globalAlpha=1;} ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.stroke(); };
-    drawShape(shape,C.ink3,false); labLabel(ctx,"original",A.X(0.2),A.Y(2.45),C.ink3);
-    drawShape(shape.map(T),C.accent,true); labLabel(ctx,"image",A.X(T([0.2,2.2])[0]),A.Y(T([0.2,2.2])[1])-8,C.accent);
+    drawShape(shape,C.ink3,false);
+    labLabel(ctx,"original",Math.max(8,Math.min(S.W-70,A.X(0.2))),Math.max(16,A.Y(2.45)),C.ink3);
+    drawShape(img,C.accent,true);
+    labLabel(ctx,"image",Math.max(8,Math.min(S.W-52,A.X(T([0.2,2.2])[0]))),Math.max(16,Math.min(S.H-40,A.Y(T([0.2,2.2])[1])-8)),C.accent);
     const det=M[0]*M[3]-M[1]*M[2];
     S.setData([["Matrix row 1",fmt(M[0],2)+", "+fmt(M[1],2),""],["Matrix row 2",fmt(M[2],2)+", "+fmt(M[3],2),""],["Translation",fmt(P.tx,2)+", "+fmt(P.ty,2),""],["Determinant (area ×)",fmt(det,3),""],["Orientation",det<0?"Reversed (reflection-like)":"Preserved",""],["Image of (1,0)",fmt(T([1,0])[0],2)+", "+fmt(T([1,0])[1],2),""],["Image of (0,1)",fmt(T([0,1])[0],2)+", "+fmt(T([0,1])[1],2),""]]);
   };
@@ -3932,7 +4034,7 @@ SIMS.area=function(S){ const P=S.params;
   S.addSlider("slant",{label:"Slant offset (parallelogram)",min:0,max:6,step:0.25,val:2,unit:"units"});
   S.transport=false;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const b=P.base,h=P.height,sc=Math.min((W-140)/Math.max(b+P.slant,2*b*0.7),(H-110)/Math.max(h,b));
+    const b=P.base,h=P.height,sc=Math.min((W-130)/Math.max(b+P.slant,P.top,2*b*0.7),(H-110)/Math.max(h,b));
     const ox=W/2-(b*sc)/2, oy=H-56;
     ctx.strokeStyle=C.line;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(ox-30,oy);ctx.lineTo(ox+b*sc+70,oy);ctx.stroke();ctx.setLineDash([]);
     let area,formula,perim;
@@ -3952,7 +4054,7 @@ SIMS.area=function(S){ const P=S.params;
     else { const t=P.top,off=(b-t)/2*sc; shapePath([[ox,oy],[ox+b*sc,oy],[ox+off+t*sc,oy-h*sc],[ox+off,oy-h*sc]]);
       area=0.5*(b+t)*h;formula="A = ½ (a + b) × h";perim=b+t+2*Math.hypot((b-t)/2,h); }
     if(P.shape!=="circle") labLabel(ctx,"base = "+fmt(b,1),ox+b*sc/2-28,oy+20,C.ink2);
-    labLabel(ctx,formula,16,22,C.ink2);
+    captionPill(ctx,formula,16,22,C,W-32);
     S.setData([["Area",fmt(area,2),"units²"],["Formula",formula,""],["Perimeter",fmt(perim,2),"units"],["Base",fmt(b,1),""],["Height",fmt(h,1),""]]);
   };
 };
@@ -3975,9 +4077,9 @@ SIMS.volume=function(S){ const P=S.params;
   S.cv.addEventListener("pointerup",()=>drag=null);
   S.transport=false;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const az=P.az*Math.PI/180, el=0.5, sc=26;
-    const proj=(x,y,z)=>{ const ca=Math.cos(az),sa=Math.sin(az);
-      const X=x*ca-y*sa,Y=x*sa+y*ca; return [W/2+X*sc,H*0.62-(z*Math.cos(el)-Y*Math.sin(el))*sc]; };
+    const az=P.az*Math.PI/180, el=0.5;
+    const ca=Math.cos(az),sa=Math.sin(az);
+    const projU=(x,y,z)=>{ const X=x*ca-y*sa,Y=x*sa+y*ca; return [X,-(z*Math.cos(el)-Y*Math.sin(el))]; };
     const faces=[];
     const ring=(z,r,n)=>{const pts=[];for(let i=0;i<n;i++){const a=i*2*Math.PI/n;pts.push([r*Math.cos(a),r*Math.sin(a),z]);}return pts;};
     const addFace=(pts,col)=>{ const depth=pts.reduce((s,p)=>s+(p[0]*Math.sin(az)+p[1]*Math.cos(az)),0)/pts.length; faces.push({pts,depth,col}); };
@@ -3995,6 +4097,11 @@ SIMS.volume=function(S){ const P=S.params;
       for(let j=0;j<n;j++)addFace([bot[j],bot[(j+1)%n],top[(j+1)%n],top[j]],j%2?"#4f9dd8":C.accent);
       addFace(bot.slice().reverse(),C.ink3); if(P.solid==="cylinder")addFace(top,C.ink3); }
     faces.sort((a,b)=>a.depth-b.depth);
+    let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+    faces.forEach(f=>f.pts.forEach(p=>{ const u=projU(p[0],p[1],p[2]);
+      mnx=Math.min(mnx,u[0]);mxx=Math.max(mxx,u[0]);mny=Math.min(mny,u[1]);mxy=Math.max(mxy,u[1]); }));
+    const vsc=Math.min(30,(W-44)/Math.max(mxx-mnx,0.1),(H-44)/Math.max(mxy-mny,0.1));
+    const proj=(x,y,z)=>{ const u=projU(x,y,z); return [W/2+(u[0]-(mnx+mxx)/2)*vsc,H/2+(u[1]-(mny+mxy)/2)*vsc]; };
     faces.forEach(f=>{ ctx.beginPath(); f.pts.forEach((p,i)=>{const s=proj(p[0],p[1],p[2]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);}); ctx.closePath();
       ctx.fillStyle=f.col;ctx.globalAlpha=0.32;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=C.ink2;ctx.lineWidth=0.7;ctx.stroke(); });
     let V,SA,formula;
@@ -4028,12 +4135,13 @@ SIMS["coordinate-geometry"]=function(S){ const P=S.params;
     ctx.beginPath();[a,b,c].forEach((p,i)=>i?ctx.lineTo(A.X(p[0]),A.Y(p[1])):ctx.moveTo(A.X(p[0]),A.Y(p[1])));ctx.closePath();
     ctx.fillStyle=C.accent;ctx.globalAlpha=0.13;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=C.accent;ctx.lineWidth=2.2;ctx.stroke();
     const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    dotAt(ctx,A.X(mid[0]),A.Y(mid[1]),4.5,C.good); labLabel(ctx,"midpoint AB",A.X(mid[0])+7,A.Y(mid[1])-6,C.good);
-    [[a,"A"],[b,"B"],[c,"C"]].forEach(p=>{dotAt(ctx,A.X(p[0][0]),A.Y(p[0][1]),5.5,C.ink);labLabel(ctx,p[1]+" ("+fmt(p[0][0],1)+", "+fmt(p[0][1],1)+")",A.X(p[0][0])+8,A.Y(p[0][1])-7,C.ink2);});
+    const lab=(txt,x,y,col)=>labLabel(ctx,txt,Math.max(8,Math.min(S.W-104,x)),Math.max(16,Math.min(S.H-40,y)),col);
+    dotAt(ctx,A.X(mid[0]),A.Y(mid[1]),4.5,C.good); lab("midpoint AB",A.X(mid[0])+7,A.Y(mid[1])-6,C.good);
+    [[a,"A"],[b,"B"],[c,"C"]].forEach(p=>{dotAt(ctx,A.X(p[0][0]),A.Y(p[0][1]),5.5,C.ink);lab(p[1]+" ("+fmt(p[0][0],1)+", "+fmt(p[0][1],1)+")",A.X(p[0][0])+8,A.Y(p[0][1])-7,C.ink2);});
     const dist=Math.hypot(b[0]-a[0],b[1]-a[1]), slope=b[0]!==a[0]?(b[1]-a[1])/(b[0]-a[0]):Infinity;
     const area=Math.abs(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]))/2;
     const cent=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3];
-    dotAt(ctx,A.X(cent[0]),A.Y(cent[1]),4,"#4f9dd8"); labLabel(ctx,"centroid",A.X(cent[0])+7,A.Y(cent[1])+13,"#4f9dd8");
+    dotAt(ctx,A.X(cent[0]),A.Y(cent[1]),4,"#4f9dd8"); lab("centroid",A.X(cent[0])+7,A.Y(cent[1])+13,"#4f9dd8");
     S.setData([["Distance AB",fmt(dist,3),""],["Midpoint AB",fmt(mid[0],2)+", "+fmt(mid[1],2),""],["Slope AB",isFinite(slope)?fmt(slope,3):"undefined (vertical)",""],["Line AB",isFinite(slope)?"y = "+fmt(slope,2)+"x "+(a[1]-slope*a[0]>=0?"+ ":"− ")+fmt(Math.abs(a[1]-slope*a[0]),2):"x = "+fmt(a[0],1),""],["Triangle area (shoelace)",fmt(area,3),"units²"],["Centroid",fmt(cent[0],2)+", "+fmt(cent[1],2),""],["Perimeter",fmt(dist+Math.hypot(c[0]-b[0],c[1]-b[1])+Math.hypot(a[0]-c[0],a[1]-c[1]),3),""]]);
   };
 };
@@ -4051,7 +4159,10 @@ SIMS.conics=function(S){ const P=S.params;
   S.addSlider("b",{label:"b (semi-minor)",min:0.4,max:5,step:0.1,val:2});
   S.addSlider("ecc",{label:"Eccentricity e (info)",min:0,max:1.6,step:0.05,val:0.8,hint:"e<1 ellipse · e=1 parabola · e>1 hyperbola. Readout shows the curve's true e."});
   S.transport=false;
-  S.draw=()=>{ const A=labAxes(S,-6,6,-4.5,4.5),{ctx}=S,C=A.C;
+  S.draw=()=>{ const rx=P.kind==="circle"||P.kind==="ellipse"?Math.max(6,P.a+0.9):6;
+    const ry=P.kind==="circle"?Math.max(4.5,P.a+0.9):P.kind==="ellipse"?Math.max(4.5,P.b+0.9):4.5;
+    const A=labAxes(S,-rx,rx,-ry,ry),{ctx}=S,C=A.C;
+    clipPlot(ctx,A,S.W,S.H);
     let eq,eTrue,foci="—";
     if(P.kind==="circle"){ const pts=[];for(let t=0;t<=6.3;t+=0.03)pts.push([A.X(P.a*Math.cos(t)),A.Y(P.a*Math.sin(t))]);
       curve(ctx,pts,C.accent,2.6); eq="x² + y² = "+fmt(P.a*P.a,2); eTrue=0; foci="(0, 0)"; }
@@ -4070,7 +4181,8 @@ SIMS.conics=function(S){ const P=S.params;
       eq="x²/"+fmt(P.a*P.a,1)+" − y²/"+fmt(P.b*P.b,1)+" = 1";
       const c=Math.sqrt(P.a*P.a+P.b*P.b); eTrue=c/P.a; foci="(±"+fmt(c,2)+", 0)";
       dotAt(ctx,A.X(c),A.Y(0),4,C.bad);dotAt(ctx,A.X(-c),A.Y(0),4,C.bad); }
-    labLabel(ctx,eq,52,22,C.ink2);
+    ctx.restore();
+    captionPill(ctx,eq,52,22,C,S.W-64);
     S.setData([["Equation",eq,""],["Eccentricity (true)",fmt(eTrue,3),""],["Foci",foci,""],["a",fmt(P.a,2),""],["b",fmt(P.b,2),""],["Classification by e",eTrue===0?"Circle":eTrue<1?"Ellipse":eTrue===1?"Parabola":"Hyperbola",""]]);
   };
 };
@@ -4094,10 +4206,11 @@ SIMS["cross-section"]=function(S){ const P=S.params;
     else if(P.solid==="cube"){ctx.strokeRect(cx-R*0.8,cy-R*0.8,R*1.6,R*1.6);}
     else if(P.solid==="cylinder"){ctx.strokeRect(cx-R*0.75,cy-R,R*1.5,2*R);ctx.beginPath();ctx.ellipse(cx,cy-R,R*0.75,R*0.22,0,0,7);ctx.stroke();ctx.beginPath();ctx.ellipse(cx,cy+R,R*0.75,R*0.22,0,Math.PI,0,true);ctx.stroke();}
     else {ctx.beginPath();ctx.moveTo(cx,cy-R);ctx.lineTo(cx-R*0.8,cy+R);ctx.lineTo(cx+R*0.8,cy+R);ctx.closePath();ctx.stroke();}
-    const py=cy-P.pos*R, tilt=P.tilt*Math.PI/180;
+    const py=cy-P.pos*R, tilt=P.tilt*Math.PI/180, tanT=Math.tan(tilt);
+    const half=Math.min(R*1.25,Math.min(py-14,H-14-py)/Math.max(tanT,0.01),cx-10);
     ctx.strokeStyle=C.accent;ctx.lineWidth=2.4;ctx.beginPath();
-    ctx.moveTo(cx-R*1.25,py+R*1.25*Math.tan(tilt));ctx.lineTo(cx+R*1.25,py-R*1.25*Math.tan(tilt));ctx.stroke();
-    labLabel(ctx,"cutting plane",cx-R*1.25,py+R*1.25*Math.tan(tilt)-8,C.accent);
+    ctx.moveTo(cx-half,py+half*tanT);ctx.lineTo(cx+half,py-half*tanT);ctx.stroke();
+    labLabel(ctx,"cutting plane",Math.max(8,cx-half),Math.max(16,Math.min(H-10,py+half*tanT-14)),C.accent);
     let shape,area,detail;
     const u=P.pos;
     if(P.solid==="sphere"){ const r=Math.sqrt(Math.max(0,1-u*u)); shape=P.tilt>2?"Ellipse":"Circle";
@@ -4109,7 +4222,7 @@ SIMS["cross-section"]=function(S){ const P=S.params;
     else { shape=P.tilt>2?"Rectangle / hexagon possible":"Square"; area=Math.pow(1.6,2)/Math.cos(tilt); detail="tilt a cube cut far enough and the section is a hexagon"; }
     const sx=W*0.78,sy=H/2;
     ctx.strokeStyle=C.good;ctx.lineWidth=2.4;ctx.fillStyle=C.good;
-    const rr=clamp(Math.sqrt(area/Math.PI)*R*0.62,4,R*0.95);
+    const rr=clamp(Math.sqrt(area/Math.PI)*R*0.62,4,Math.min(R*0.95,W*0.17,(H/2-26)*Math.cos(tilt)/0.82));
     ctx.beginPath();
     if(shape.startsWith("Square")||shape.startsWith("Rectangle"))ctx.rect(sx-rr,sy-rr/Math.cos(tilt)*0.8,2*rr,2*rr/Math.cos(tilt)*0.8);
     else ctx.ellipse(sx,sy,rr,rr/Math.cos(tilt)*0.82,0,0,7);
@@ -4161,7 +4274,7 @@ SIMS.proof=function(S){ const P=S.params;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const pr=PROOFS[P.challenge], step=Math.round(P.step);
     const A=[W*0.5,H*0.16],B=[W*0.2,H*0.78],Cc=[W*0.8,H*0.78];
-    if(P.challenge==="pythagoras"){ const a=90,b=140,x0=W/2-(a+b)/2,y0=H/2-(a+b)/2;
+    if(P.challenge==="pythagoras"){ const side=Math.min(230,H-76,W-100),a=side*90/230,b=side*140/230,x0=W/2-side/2,y0=H/2-side/2;
       ctx.strokeStyle=C.ink2;ctx.lineWidth=2;ctx.strokeRect(x0,y0,a+b,a+b);
       const pts=[[x0+a,y0],[x0+a+b,y0+b],[x0+b,y0+a+b],[x0,y0+a]];
       ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
@@ -4176,7 +4289,7 @@ SIMS.proof=function(S){ const P=S.params;
         ctx.beginPath();ctx.moveTo(W*0.12,A[1]);ctx.lineTo(W*0.88,A[1]);ctx.stroke();ctx.setLineDash([]);
         labLabel(ctx,"D",W*0.12-16,A[1]+4,C.accent);labLabel(ctx,"E",W*0.88+6,A[1]+4,C.accent); }
       if(P.challenge==="exterior"&&step>=1){ ctx.strokeStyle=C.accent;ctx.lineWidth=2.2;
-        ctx.beginPath();ctx.moveTo(...Cc);ctx.lineTo(W*0.95,H*0.78);ctx.stroke();labLabel(ctx,"D",W*0.95,H*0.78+18,C.accent); }
+        ctx.beginPath();ctx.moveTo(...Cc);ctx.lineTo(W*0.95,H*0.78);ctx.stroke();labLabel(ctx,"D",Math.min(W*0.95,W-18),H*0.78+18,C.accent); }
       [["A",A],["B",B],["C",Cc]].forEach(p=>labLabel(ctx,p[0],p[1][0]-4,p[1][1]+(p[0]==="A"?-10:20),C.ink));
     }
     const lines=[["GIVEN",pr.given],["TO PROVE",pr.prove]];
@@ -4229,7 +4342,7 @@ SIMS.molecule=function(S){ const P=S.params;
       ctx.strokeStyle=C.ink2;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(pts[i][0],pts[i][1],a[5],0,7);ctx.stroke();
       if(i===selected){ctx.strokeStyle=C.accent;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(pts[i][0],pts[i][1],a[5]+5,0,7);ctx.stroke();}
       if(P.labels)labLabel(ctx,a[0],pts[i][0]-4,pts[i][1]+4,a[0]==="H"?"#333": "#fff"); });
-    labLabel(ctx,"click an atom to select it",14,20,C.ink3);
+    captionPill(ctx,"click an atom to select it",14,20,C,S.W-28);
     const sel=selected!=null?mol.atoms[selected]:null;
     const counts={}; mol.atoms.forEach(a=>counts[a[0]]=(counts[a[0]]||0)+1);
     S.setData([["Molecule",mol.name,""],["Atoms",mol.atoms.length,""],["Bonds",mol.bonds.length,""],
@@ -4278,7 +4391,7 @@ SIMS.reaction=function(S){ const P=S.params;
   };
   S.draw=()=>{ const A=labAxes(S,-7,7,-4.2,4.2),{ctx}=S,C=A.C;
     ps.forEach(p=>{ dotAt(ctx,A.X(p.x),A.Y(p.y),p.kind==="P"?7:6,p.kind==="P"?C.good:p.kind==="A"?C.accent:"#4f9dd8"); });
-    labLabel(ctx,"reactants → products (green)",14,20,C.ink3);
+    captionPill(ctx,"reactants → products (green)",14,20,C,S.W-28);
     const k=Math.exp(-Ea()*1000/(R*P.temp));
     const eq={combustion:"CH₄ + 2O₂ → CO₂ + 2H₂O",haber:"N₂ + 3H₂ ⇌ 2NH₃",neutral:"HCl + NaOH → NaCl + H₂O"}[P.rxn];
     S.setData([["Equation",eq,""],["Activation energy Ea",Ea(),"kJ/mol"],["Arrhenius factor e^(−Ea/RT)",fmt(k,2),""],["Relative rate k·[conc]",fmt(k*P.conc,2),""],["Product particles",products,""],["Reactive collisions tried",collisions,""],["Conversion",fmt(100*products/Math.max(1,ps.length),0),"%"]]);
@@ -4310,7 +4423,7 @@ SIMS.maxwell=function(S){ const P=S.params;
     for(let v=P.Ea;v<=2600;v+=15){const x=A.X(v),y=A.Y(f(v)/peak*0.002);started?ctx.lineTo(x,y):ctx.moveTo(x,A.Y(0));started=true;ctx.lineTo(x,y);}
     ctx.lineTo(A.X(2600),A.Y(0));ctx.closePath();ctx.fillStyle=C.bad;ctx.globalAlpha=0.35;ctx.fill();ctx.globalAlpha=1;
     ctx.strokeStyle=C.bad;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(A.X(P.Ea),A.Y(0));ctx.lineTo(A.X(P.Ea),A.Y(0.0021));ctx.stroke();ctx.setLineDash([]);
-    labLabel(ctx,"fraction fast enough to react →",A.X(P.Ea)+8,34,C.bad);
+    labLabel(ctx,"fraction fast enough to react →",Math.min(A.X(P.Ea)+8,S.W-196),34,C.bad);
     labLabel(ctx,"speed (m/s) →",S.W-110,S.H-8,C.ink3);
     let tail=0; for(let v=P.Ea;v<=4000;v+=5)tail+=f(v)*5;
     const vmean=Math.sqrt(8*R*P.T/(Math.PI*m)), vrms=Math.sqrt(3*R*P.T/m);
@@ -4363,7 +4476,7 @@ SIMS.membrane=function(S){ const P=S.params;
       for(let i=0;i<n;i++){ const y=(P.mode==="active"||P.channels===1)?0:-3+i*(6/(P.channels-1));
         ctx.fillStyle=C.good;ctx.fillRect(A.X(-0.3),A.Y(y+0.35),A.X(0.3)-A.X(-0.3),A.Y(y-0.35)-A.Y(y+0.35)); } }
     ps.forEach(p=>dotAt(ctx,A.X(p.x),A.Y(p.y),p.water?3.4:5,p.water?"#4f9dd8":C.accent));
-    labLabel(ctx,"OUTSIDE",16,20,C.ink3); labLabel(ctx,"INSIDE CELL",S.W-96,20,C.ink3);
+    captionPill(ctx,"OUTSIDE",16,20,C,120); captionPill(ctx,"INSIDE CELL",S.W-104,20,C,96);
     const inside=ps.filter(p=>p.x>0).length;
     S.setData([["Mode",P.mode,""],["Particles inside",inside,""],["Particles outside",ps.length-inside,""],["Membrane crossings",crossed,""],["ATP used (active only)",atp,""],["Energy required?",P.mode==="active"?"Yes — ATP":"No — passive",""],["Direction",P.mode==="active"?"Against gradient":"Down gradient",""]]);
   };
@@ -4402,7 +4515,7 @@ SIMS["population-genetics"]=function(S){ const P=S.params;
   S.draw=()=>{ const A=labAxes(S,0,Math.max(20,hist.length),0,1),{ctx}=S,C=A.C;
     curve(ctx,hist.map((v,i)=>[A.X(i),A.Y(v)]),C.accent,2.4);
     ctx.strokeStyle=C.line;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(A.L,A.Y(P.p0));ctx.lineTo(S.W-A.R,A.Y(P.p0));ctx.stroke();ctx.setLineDash([]);
-    labLabel(ctx,"allele frequency p over generations",52,20,C.ink3);
+    captionPill(ctx,"allele frequency p over generations",52,22,C,S.W-64);
     const q=1-p;
     S.setData([["Generation",gen,""],["p (allele A)",fmt(p,3),""],["q (allele a)",fmt(q,3),""],["Genotype AA p²",fmt(p*p,3),""],["Genotype Aa 2pq",fmt(2*p*q,3),""],["Genotype aa q²",fmt(q*q,3),""],["Model",P.model,""]]);
     drawLineGraph(graph,[hist],["p"],["#d9480f"]);
@@ -4446,7 +4559,7 @@ SIMS.evolution=function(S){ const P=S.params;
       ctx.fillStyle=C.accent;ctx.globalAlpha=0.75;ctx.fillRect(x+1,A.Y(n/max*0.92),w-2,A.Y(0)-A.Y(n/max*0.92));ctx.globalAlpha=1; });
     ctx.strokeStyle=C.bad;ctx.lineWidth=2;ctx.setLineDash([5,4]);
     ctx.beginPath();ctx.moveTo(A.X(P.optimum),A.T);ctx.lineTo(A.X(P.optimum),A.Y(0));ctx.stroke();ctx.setLineDash([]);
-    labLabel(ctx,"trait distribution · red dashed = environmental optimum",52,20,C.ink3);
+    captionPill(ctx,"trait distribution · red dashed = optimum",52,22,C,S.W-64);
     const mean=pop.reduce((a,b)=>a+b,0)/pop.length;
     const sd=Math.sqrt(pop.reduce((a,b)=>a+(b-mean)*(b-mean),0)/pop.length);
     S.setData([["Generation",gen,""],["Population",pop.length,""],["Mean trait",fmt(mean,3),""],["Trait spread (SD)",fmt(sd,3),""],["Optimum",fmt(P.optimum,2),""],["Distance to optimum",fmt(Math.abs(mean-P.optimum),3),""],["Model type","Simplified model",""]]);
@@ -4483,12 +4596,13 @@ SIMS.ecology=function(S){ const P=S.params;
   };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const nodes=[["Plants",st.g,C.good,W*0.2],["Herbivores",st.h,C.accent,W*0.5],["Predators",st.c,C.bad,W*0.8]];
-    nodes.forEach((n,i)=>{ const r=clamp(12+Math.sqrt(n[1])*1.5,12,64),y=H*0.44;
+    const rCap=Math.min(64,W*0.125), nodeR=v=>clamp(12+Math.sqrt(v)*1.5,12,rCap);
+    nodes.forEach((n,i)=>{ const r=nodeR(n[1]),y=H*0.44;
       ctx.beginPath();ctx.arc(n[3],y,r,0,7);ctx.fillStyle=n[2];ctx.globalAlpha=0.22;ctx.fill();ctx.globalAlpha=1;
       ctx.strokeStyle=n[2];ctx.lineWidth=2.2;ctx.stroke();
-      labLabel(ctx,n[0],n[3]-26,y+r+20,C.ink2); labLabel(ctx,fmt(n[1],0),n[3]-12,y+4,C.ink);
-      if(i<2)arrow(ctx,n[3]+r+6,y,nodes[i+1][3]-clamp(12+Math.sqrt(nodes[i+1][1])*1.5,12,64)-6,y,C.ink3,2.2); });
-    labLabel(ctx,"grass → rabbit → fox, as equations",14,20,C.ink3);
+      labLabel(ctx,n[0],n[3],y+r+20,C.ink2,"center"); labLabel(ctx,fmt(n[1],0),n[3],y+4,C.ink,"center");
+      if(i<2)arrow(ctx,n[3]+r+6,y,nodes[i+1][3]-nodeR(nodes[i+1][1])-6,y,C.ink3,2.2); });
+    captionPill(ctx,"grass → rabbit → fox, as equations",14,20,C,W-28);
     S.setData([["Plants",fmt(st.g,0),""],["Herbivores",fmt(st.h,0),""],["Predators",fmt(st.c,0),""],["Time",fmt(st.t,1),"seasons"],["Predators present?",P.removePred?"Removed":"Yes",""]]);
     drawLineGraph(graph,[hist.g,hist.h,hist.c],["plants/10","herbivores","predators×4"],[C.good,C.accent,C.bad]);
   };
@@ -4512,9 +4626,11 @@ SIMS.microbial=function(S){ const P=S.params;
     const expN=t=>P.n0*Math.exp(P.r*t);
     const logN=t=>P.K/(1+((P.K-P.n0)/P.n0)*Math.exp(-P.r*t));
     const mk=f=>{const pts=[];for(let t=0;t<=P.hours;t+=P.hours/120)pts.push([A.X(t),A.Y(Math.log10(Math.max(1,f(t))))]);return pts;};
+    clipPlot(ctx,A,S.W,S.H);
     curve(ctx,mk(expN),C.bad,2.2,[6,4]); curve(ctx,mk(logN),C.accent,2.8);
+    ctx.restore();
     ctx.strokeStyle=C.line;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(A.L,A.Y(Math.log10(P.K)));ctx.lineTo(S.W-A.R,A.Y(Math.log10(P.K)));ctx.stroke();ctx.setLineDash([]);
-    labLabel(ctx,"log₁₀ population vs hours · orange logistic · red dashed exponential",52,20,C.ink3);
+    captionPill(ctx,"log₁₀ population · orange logistic · red exponential",52,22,C,S.W-64);
     labLabel(ctx,"K",S.W-34,A.Y(Math.log10(P.K))-6,C.ink3);
     const td=Math.log(2)/P.r;
     S.setData([["Doubling time ln2/r",fmt(td,2),"hours"],["Exponential at end",fmt(expN(P.hours),0),"cells"],["Logistic at end",fmt(logN(P.hours),0),"cells"],["Carrying capacity K",fmt(P.K,0),"cells"],["Generations in window",fmt(P.hours/td,1),""],["Model type","Mathematical model",""]]);
@@ -4537,24 +4653,24 @@ SIMS.heart=function(S){ const P=S.params;
   S.update=dt=>{ const rate=P.bpm/60*(P.slow?0.15:1); phase+=dt*rate;
     if(phase>=1){phase-=1;beats++;} };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const cx=W/2,cy=H/2,s=Math.min(W,H)*0.0034;
+    const cx=W/2,cy=H/2,s=Math.min(W,H)*0.0030, narrow=W<450;
     const atrial=phase<0.18, vent=phase>=0.18&&phase<0.55, relax=phase>=0.55;
     const squeeze=vent?1-0.14*Math.sin((phase-0.18)/0.37*Math.PI):atrial?1-0.05*Math.sin(phase/0.18*Math.PI):1;
     const chamber=(x,y,w,h,col,label,active)=>{ const px=Math.round(cx+x*s),py=Math.round(cy+y*s);
       ctx.beginPath();ctx.ellipse(px,py,w*s*squeeze,h*s*(2-squeeze)/1,0,0,7);
       ctx.fillStyle=col;ctx.globalAlpha=active?0.85:0.45;ctx.fill();ctx.globalAlpha=1;
       ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.stroke();
-      ctx.font="600 11px IBM Plex Mono";ctx.fillStyle="#fff";ctx.textAlign="center";
+      ctx.font="600 "+(narrow?9.5:11)+"px IBM Plex Mono";ctx.fillStyle="#fff";ctx.textAlign="center";
       ctx.fillText(label,px,py+4);ctx.textAlign="left"; };
-    chamber(-52,-58,42,34,"#4f7fc1","R atrium",atrial);
-    chamber(52,-58,42,34,"#c14f4f","L atrium",atrial);
-    chamber(-50,32,44,62,"#4f7fc1","R ventricle",vent);
-    chamber(50,32,44,62,"#c14f4f","L ventricle",vent);
+    chamber(-52,-58,42,34,"#4f7fc1",narrow?"R atr.":"R atrium",atrial);
+    chamber(52,-58,42,34,"#c14f4f",narrow?"L atr.":"L atrium",atrial);
+    chamber(-50,32,44,62,"#4f7fc1",narrow?"R vent.":"R ventricle",vent);
+    chamber(50,32,44,62,"#c14f4f",narrow?"L vent.":"L ventricle",vent);
     arrow(ctx,Math.round(cx-52*s),Math.round(cy-128*s),Math.round(cx-52*s),Math.round(cy-94*s),"#4f7fc1",3);
     ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";
-    ctx.fillText("from body (veins)",Math.round(cx-52*s),Math.round(cy-136*s));
+    ctx.fillText(narrow?"from body":"from body (veins)",Math.round(cx-52*s),Math.round(cy-136*s));
     arrow(ctx,Math.round(cx+52*s),Math.round(cy-94*s),Math.round(cx+52*s),Math.round(cy-128*s),"#c14f4f",3);
-    ctx.fillStyle=C.ink3;ctx.fillText("to body (aorta)",Math.round(cx+52*s),Math.round(cy-136*s));
+    ctx.fillStyle=C.ink3;ctx.fillText(narrow?"to body":"to body (aorta)",Math.round(cx+52*s),Math.round(cy-136*s));
     ctx.textAlign="left";
     const stage=atrial?"1–2 · Atria contract, filling ventricles":vent?"3 · Ventricles contract, blood ejected":"4 · Relaxation, chambers refill";
     const pillW=Math.min(318,W-16);
@@ -4619,12 +4735,12 @@ SIMS.neuron=function(S){ const P=S.params;
   S.update=dt=>{ t+=dt; const period=2.6;
     if(t-lastFire>period){ lastFire=t; if(P.stim>=0.6&&!P.block)fired++; } };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const cy=H/2,x0=W*0.16,x1=W*0.88;
+    const cy=H/2,x0=Math.max(88,W*0.16),x1=Math.min(W-54,W*0.88),dr=Math.min(78,x0-10);
     ctx.strokeStyle=C.ink2;ctx.lineWidth=2.2;
     for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+0.4;
-      ctx.beginPath();ctx.moveTo(x0,cy);ctx.quadraticCurveTo(x0+Math.cos(a)*46,cy+Math.sin(a)*46,x0+Math.cos(a)*78,cy+Math.sin(a)*70);ctx.stroke(); }
+      ctx.beginPath();ctx.moveTo(x0,cy);ctx.quadraticCurveTo(x0+Math.cos(a)*dr*0.6,cy+Math.sin(a)*46,x0+Math.cos(a)*dr,cy+Math.sin(a)*70);ctx.stroke(); }
     ctx.beginPath();ctx.arc(x0,cy,30,0,7);ctx.fillStyle="#b07fd4";ctx.globalAlpha=0.5;ctx.fill();ctx.globalAlpha=1;ctx.stroke();
-    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";ctx.fillText("dendrites + cell body",Math.round(x0),Math.round(cy+96));ctx.textAlign="left";
+    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";ctx.fillText("dendrites + cell body",Math.round(Math.max(70,x0)),Math.round(Math.min(H-8,cy+96)));ctx.textAlign="left";
     const speed=0.25+P.myelin*1.5, prog=clamp((t-lastFire)*speed/1.6,0,1);
     const firing=P.stim>=0.6&&!P.block;
     const segs=7;
@@ -4635,7 +4751,7 @@ SIMS.neuron=function(S){ const P=S.params;
     for(let i=0;i<4;i++){ const a=-0.7+i*0.45;
       ctx.beginPath();ctx.moveTo(x1,cy);ctx.quadraticCurveTo(x1+22,cy+Math.sin(a)*30,x1+40,cy+Math.sin(a)*52);ctx.stroke();
       dotAt(ctx,x1+40,cy+Math.sin(a)*52,5,C.accent); }
-    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";ctx.fillText("axon terminals",Math.round(x1),Math.round(cy+84));ctx.textAlign="left";
+    ctx.font="11px IBM Plex Mono";ctx.fillStyle=C.ink3;ctx.textAlign="center";ctx.fillText("axon terminals",Math.round(Math.min(W-52,x1)),Math.round(Math.min(H-8,cy+84)));ctx.textAlign="left";
     if(firing&&prog<1){ const px=x0+34+(x1-x0-70)*prog;
       dotAt(ctx,px,cy,11,C.accent);
       ctx.strokeStyle=C.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,cy,18,0,7);ctx.globalAlpha=0.5;ctx.stroke();ctx.globalAlpha=1; }
@@ -4672,11 +4788,12 @@ SIMS.brain=function(S){ const P=S.params;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const cx=W/2,cy=H/2,sc=Math.min(W,H)*0.42,sel=+P.region;
     const cols=["#4f7fc1","#3fbf7f","#e8a13a","#b07fd4","#e07ba4","#8a8f98"];
+    const labOff=[[0,4],[0,4],[0,4],[0,4],[6,18],[-4,-16]];
     SHAPES.forEach((s,i)=>{ ctx.beginPath();ctx.ellipse(cx+s[0]*sc,cy+s[1]*sc,s[2]*sc*0.62,s[3]*sc*0.62,0,0,7);
       ctx.fillStyle=cols[i];ctx.globalAlpha=i===sel?0.85:0.32;ctx.fill();ctx.globalAlpha=1;
       ctx.strokeStyle=i===sel?C.ink:C.line;ctx.lineWidth=i===sel?2.4:1.2;ctx.stroke();
-      labLabel(ctx,REGIONS[i][0].split(" ")[0],cx+s[0]*sc-24,cy+s[1]*sc+4,i===sel?"#fff":C.ink2); });
-    labLabel(ctx,"side view · front of head is left",14,20,C.ink3);
+      labLabel(ctx,REGIONS[i][0].split(" ")[0],cx+s[0]*sc+labOff[i][0],cy+s[1]*sc+labOff[i][1],i===sel?"#fff":C.ink2,"center"); });
+    captionPill(ctx,"side view · front of head is left",14,20,C,W-28);
     const r=REGIONS[sel];
     if(S._brainSel!==sel){ S._brainSel=sel;
       S.dataExtraEl.innerHTML=`<div class="trythis"><b>${esc(r[0].toUpperCase())}</b><p style="margin:4px 0 0;color:var(--ink2)">${esc(r[1])}</p><p style="margin:6px 0 0;color:var(--ink3);font-size:13px">Related: ${esc(r[2])}</p></div>`; }
@@ -4710,20 +4827,20 @@ SIMS["star-evolution"]=function(S){ const P=S.params;
     else { stage=M<0.5?"Helium white dwarf (slowly cooling)":M<8?"Planetary nebula → white dwarf":M<25?"Supernova → neutron star":"Supernova → black hole";
       radius=M<8?0.25:0.12;temp=M<8?12000:6000;col=M<8?"#dfe8ff":"#22262c"; }
     remnant=M<0.5?"Helium white dwarf":M<8?"Carbon–oxygen white dwarf":M<25?"Neutron star":"Black hole";
-    const cx=W*0.38,cy=H/2,R=clamp(16+radius*13,12,Math.min(W,H)*0.42);
+    const cx=W*0.38,cy=H/2,R=clamp(16+radius*13,12,Math.min(W,H)*0.33);
     const grad=ctx.createRadialGradient(cx,cy,R*0.1,cx,cy,R*1.7);
     grad.addColorStop(0,col);grad.addColorStop(0.45,col);grad.addColorStop(1,"transparent");
     ctx.fillStyle=grad;ctx.beginPath();ctx.arc(cx,cy,R*1.7,0,7);ctx.fill();
     dotAt(ctx,cx,cy,R,col);
     if(age>=0.93&&M>=8){ ctx.strokeStyle="#e8a13a";ctx.lineWidth=3;
-      ctx.beginPath();ctx.ellipse(cx,cy,R*3.4,R*0.8,-0.3,0,7);ctx.stroke(); }
+      ctx.beginPath();ctx.ellipse(cx,cy,Math.min(R*3.4,W*0.36),Math.min(R*0.8,H*0.3),-0.3,0,7);ctx.stroke(); }
     if(age>=0.93&&M<8&&M>=0.5){ ctx.strokeStyle="#3fbf7f";ctx.globalAlpha=0.6;ctx.lineWidth=8;
-      ctx.beginPath();ctx.arc(cx,cy,R*4.2,0,7);ctx.stroke();ctx.globalAlpha=1; }
+      ctx.beginPath();ctx.arc(cx,cy,Math.min(R*4.2,Math.min(W,H)*0.44),0,7);ctx.stroke();ctx.globalAlpha=1; }
     const stages=["Protostar","Main sequence","Giant","Remnant"];
     stages.forEach((s,i)=>{ const x=W*0.12+i*W*0.24,y=H-26;
       dotAt(ctx,x,y,5,(age<0.08?0:age<0.82?1:age<0.93?2:3)===i?C.accent:C.line);
-      labLabel(ctx,s,x-24,y+18,C.ink3); });
-    labLabel(ctx,stage,14,22,C.ink2);
+      labLabel(ctx,s,Math.max(38,Math.min(W-38,x)),y+18,C.ink3,"center"); });
+    captionPill(ctx,stage,14,22,C,W-28);
     S.setData([["Initial mass",fmt(M,1),"M☉"],["Stage",stage,""],["Main-sequence lifetime ≈",life>=1?fmt(life,2)+" Gyr":fmt(life*1000,0)+" Myr",""],
       ["Luminosity ≈ M^3.5",fmt(L,2),"L☉"],["Surface temp (stage)",fmt(temp,0),"K"],["Radius (stage, scaled)",fmt(radius,2),"R☉"],["Final remnant",remnant,""]]);
   };
@@ -4750,16 +4867,16 @@ SIMS.galaxy=function(S){ const P=S.params;
     ps.forEach(p=>{ const vVisible=1.5/Math.sqrt(p.r+0.4), vDark=P.dark*0.85;
       const v=Math.sqrt(vVisible*vVisible+vDark*vDark);
       p.a+=dt*P.spin*v/Math.max(p.r,0.4)*0.55;
-      if(P.dark<0.25&&p.r>3.4&&p.r<14)p.r+=dt*0.22; });
+      if(P.dark<0.25&&p.r>3.4&&p.r<6.1)p.r+=dt*0.22; });
     if(Math.floor(t*2)!==Math.floor((t-dt)*2))recordSample(S,{t:+t.toFixed(1),darkMatter:P.dark,meanRadius:+(ps.reduce((s,p)=>s+p.r,0)/ps.length).toFixed(2)});
   };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
-    const cx=W/2,cy=H/2,sc=Math.min(W,H)*0.082;
+    const cx=W/2,cy=H/2,sc=Math.min(W,H)*0.078;
     ps.forEach(p=>{ const spiral=p.arm?0.55*Math.log(p.r+1):0;
       const a=p.a+spiral, x=cx+p.r*sc*Math.cos(a), y=cy+p.r*sc*Math.sin(a)*0.62;
       dotAt(ctx,x,y,p.r<1?1.9:1.35,p.r<1.2?"#f2d38a":p.arm?"#bcd2ff":C.ink3); });
     dotAt(ctx,cx,cy,7,"#fff3d6");
-    labLabel(ctx,P.dark<0.25?"no dark matter: outer stars drift away":"flat rotation curve — dark halo holds the disc",14,20,C.ink3);
+    captionPill(ctx,P.dark<0.25?"no dark matter: outer stars drift away":"flat rotation curve — dark halo holds the disc",14,20,C,W-28);
     const vAt=r=>Math.sqrt(Math.pow(1.5/Math.sqrt(r+0.4),2)+Math.pow(P.dark*0.85,2));
     S.setData([["Stars drawn",ps.length,""],["Orbital speed at r=1 (scaled)",fmt(vAt(1),2),""],["Orbital speed at r=5 (scaled)",fmt(vAt(5),2),""],["Rotation curve",P.dark>0.6?"≈ flat (observed)":"falling (Keplerian)",""],["Dark halo strength",fmt(P.dark,1),""],["Model type","Simplified visualization",""]]);
   };
@@ -4786,9 +4903,10 @@ SIMS.planets=function(S){ const P=S.params;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const p=PLANETS[+P.planet],earth=PLANETS[2];
     const base=Math.min(W,H)*0.16;
-    const rE=base, rP=P.trueScale?clamp(base*p[1],5,Math.min(W,H)*0.42):base;
-    dotAt(ctx,W*0.3,H/2,rE,earth[6]); labLabel(ctx,"Earth",W*0.3-16,H/2+rE+22,C.ink2);
-    dotAt(ctx,W*0.7,H/2,rP,p[6]); labLabel(ctx,p[0],W*0.7-20,H/2+rP+22,C.ink2);
+    const rE=base; let rP=P.trueScale?clamp(base*p[1],5,Math.min(W,H)*0.42):base;
+    if(p[0]==="Saturn")rP=Math.min(rP,W*0.155);
+    dotAt(ctx,W*0.3,H/2,rE,earth[6]); labLabel(ctx,"Earth",W*0.3,Math.min(H-8,H/2+rE+22),C.ink2,"center");
+    dotAt(ctx,W*0.7,H/2,rP,p[6]); labLabel(ctx,p[0],W*0.7,Math.min(H-8,H/2+rP+22),C.ink2,"center");
     if(p[0]==="Saturn"){ ctx.strokeStyle="#c9b384";ctx.lineWidth=5;
       ctx.beginPath();ctx.ellipse(W*0.7,H/2,rP*1.7,rP*0.42,-0.25,0,7);ctx.stroke(); }
     const g=9.81*p[2]/(p[1]*p[1]), vesc=11.19*Math.sqrt(p[2]/p[1]);
@@ -4833,7 +4951,7 @@ SIMS.exoplanet=function(S){ const P=S.params;
     ctx.strokeStyle=C.accent;ctx.lineWidth=2;ctx.beginPath();
     for(let i=0;i<=120;i++){ const ph=i/120, transit=Math.exp(-Math.pow((ph-0.5)*14,2));
       const x=W*0.08+ph*W*0.84,y=H-54+transit*clamp(depth*900,2,30);i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
-    ctx.stroke(); labLabel(ctx,"transit light curve — dip when planet crosses the star",W*0.08,H-64,C.ink3);
+    ctx.stroke(); captionPill(ctx,"transit light curve — dip as planet crosses star",W*0.08,H-64,C,W*0.84);
     const hzIn=0.95*Math.sqrt(L),hzOut=1.67*Math.sqrt(L);
     S.setData([["Orbital period",periodYr<1?fmt(periodYr*365.25,1)+" days":fmt(periodYr,2)+(Math.abs(periodYr-1)<0.005?" year":" years"),""],
       ["Equilibrium temp ≈",fmt(Teq,0),"K ("+fmt(Teq-273,0)+" °C)"],["Habitable zone",fmt(hzIn,2)+" – "+fmt(hzOut,2),"AU"],
@@ -4866,14 +4984,14 @@ SIMS["escape-velocity"]=function(S){ const P=S.params;
   };
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const b=BODIES[+P.body], vesc=11.19*Math.sqrt(b[1]/b[2]), vcirc=vesc/Math.SQRT2;
-    const cx=W*0.3,cy=H/2,R=52;
+    const R=Math.min(52,H*0.3,W*0.15), cx=W*0.24,cy=H/2;
     dotAt(ctx,cx,cy,R,b[0]==="Sun"?"#f2c14e":"#4f7fc1");
-    labLabel(ctx,b[0],cx-22,cy+R+22,C.ink2);
+    labLabel(ctx,b[0],cx,Math.min(H-8,cy+R+22),C.ink2,"center");
     const px=cx+R*st.r,py=cy-R*0.4;
     curve(ctx,st.trail.map((r,i)=>[cx+R*r,cy-R*0.4]),C.line,1.4);
     dotAt(ctx,px,py,6,C.accent); arrow(ctx,px,py,px+Math.max(-30,st.v*46),py,C.accent,2.4);
     const verdict=P.v0>=vesc?"ESCAPES — never returns":P.v0>=vcirc?"Bound: rises, falls back (or orbits if sideways)":"Falls back to the surface";
-    labLabel(ctx,verdict,14,22,P.v0>=vesc?C.good:C.accent);
+    captionPill(ctx,verdict,14,22,C,W-28);
     S.setData([["Escape velocity",fmt(vesc,2),"km/s"],["Circular orbit speed",fmt(vcirc,2),"km/s"],["Launch speed",fmt(P.v0,1),"km/s"],
       ["Ratio v / v_escape",fmt(P.v0/vesc,3),""],["Current distance",fmt(st.r,2),"body radii"],["Current speed",fmt(st.v*11.19,2),"km/s"],["Verdict",verdict,""]]);
   };
@@ -4923,7 +5041,7 @@ SIMS.searching=function(S){ const P=S.params;
       ctx.fillStyle=steps.slice(0,stepIdx).includes(i)?(i===found&&stepIdx>=steps.length?C.good:C.accent):C.ink3;
       ctx.globalAlpha=steps.slice(0,stepIdx).includes(i)?1:0.45;
       ctx.fillRect(20+i*bw,base-h,Math.max(1.5,bw-1.5),h);ctx.globalAlpha=1; });
-    labLabel(ctx,"sorted array · orange = probed · green = found",14,20,C.ink3);
+    captionPill(ctx,"sorted array · orange = probed · green = found",14,20,C,S.W-28);
     const ti=clamp(Math.round(P.targetPct/100*(arr.length-1)),0,arr.length-1);
     S.setData([["Array size n",arr.length,""],["Target value",arr[ti],""],["Comparisons so far",Math.min(stepIdx,steps.length),""],
       ["Total comparisons",steps.length||"run it",""],["Worst case this algorithm",P.algo==="linear"?arr.length:P.algo==="binary"?Math.ceil(Math.log2(arr.length))+1:P.algo==="jump"?2*Math.ceil(Math.sqrt(arr.length)):"O(log log n) avg",""],
@@ -4975,14 +5093,16 @@ SIMS["binary-tree"]=function(S){ const P=S.params;
   S.transport=false;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     if(root){ const pos=new Map(); let idx=0; const st=stats(root);
+      const nr=clamp(Math.min(15,(W-36)/Math.max(st.count,1)*0.46,(H-96)/Math.max(st.h,1)*0.46),3,15);
       (function layout(n,depth){ if(!n)return; layout(n.l,depth+1);
-        pos.set(n,[40+idx*(W-80)/Math.max(1,st.count-1||1),44+depth*(H-130)/Math.max(1,st.h-1||1)]); idx++;
+        pos.set(n,[nr+8+idx*(W-2*nr-16)/Math.max(1,st.count-1||1),nr+16+depth*(H-2*nr-52)/Math.max(1,st.h-1||1)]); idx++;
         layout(n.r,depth+1); })(root,0);
       (function edges(n){ if(!n)return; [n.l,n.r].forEach(c=>{ if(c){ ctx.strokeStyle=C.line;ctx.lineWidth=1.6;
         ctx.beginPath();ctx.moveTo(...pos.get(n));ctx.lineTo(...pos.get(c));ctx.stroke(); edges(c); } }); })(root);
-      pos.forEach((p,n)=>{ dotAt(ctx,p[0],p[1],15,highlight.includes(n.v)?C.accent:C.panel2);
-        ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(p[0],p[1],15,0,7);ctx.stroke();
-        labLabel(ctx,String(n.v),p[0]-(n.v>9?7:3.5),p[1]+4,highlight.includes(n.v)?"#fff":C.ink); }); }
+      pos.forEach((p,n)=>{ dotAt(ctx,p[0],p[1],nr,highlight.includes(n.v)?C.accent:C.panel2);
+        ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(p[0],p[1],nr,0,7);ctx.stroke();
+        if(nr>=8.5){ ctx.font="bold "+Math.min(11,nr)+"px IBM Plex Mono"; ctx.fillStyle=highlight.includes(n.v)?"#fff":C.ink;
+          ctx.textAlign="center"; ctx.fillText(String(n.v),p[0],p[1]+3.5); ctx.textAlign="left"; } }); }
     else labLabel(ctx,"empty tree — insert a value",W/2-80,H/2,C.ink3);
     const st=stats(root),trav=traverse();
     S.dataExtraEl.innerHTML=`<div class="trythis"><b>${esc(P.order.toUpperCase())} TRAVERSAL</b><p class="mono" style="margin:4px 0 0;color:var(--ink2)">${trav.join(" → ")||"—"}</p><p style="margin:6px 0 0;color:var(--ink3);font-size:13px">${esc(msg)}</p></div>`;
@@ -5043,10 +5163,12 @@ SIMS["graph-algos"]=function(S){ const P=S.params;
       const hot=pathEdges.some(p=>(p[0]===e[0]&&p[1]===e[1])||(p[0]===e[1]&&p[1]===e[0]));
       ctx.strokeStyle=hot?C.accent:C.line;ctx.lineWidth=hot?3.4:1.6;
       ctx.beginPath();ctx.moveTo(a.x*W,a.y*H);ctx.lineTo(b.x*W,b.y*H);ctx.stroke();
-      labLabel(ctx,String(e[2]),(a.x+b.x)/2*W-3,(a.y+b.y)/2*H-4,hot?C.accent:C.ink3); });
+      const wx=(a.x+b.x)/2*W,wy=(a.y+b.y)/2*H;
+      ctx.fillStyle=C.panel;ctx.globalAlpha=0.85;ctx.fillRect(wx-6,wy-13,12,13);ctx.globalAlpha=1;
+      labLabel(ctx,String(e[2]),wx,wy-3,hot?C.accent:C.ink3,"center"); });
     nodes.forEach((n,i)=>{ dotAt(ctx,n.x*W,n.y*H,17,visited.includes(i)?C.accent:C.panel2);
       ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(n.x*W,n.y*H,17,0,7);ctx.stroke();
-      labLabel(ctx,n.name,n.x*W-4,n.y*H+4,visited.includes(i)?"#fff":C.ink); });
+      labLabel(ctx,n.name,n.x*W,n.y*H+4,visited.includes(i)?"#fff":C.ink,"center"); });
     S.setData([["Algorithm",P.algo,""],["Visited order",visited.map(i=>nodes[i].name).join(" → ")||"run it",""],
       ["Nodes",nodes.length,""],["Edges",edges.length,""],
       [P.algo==="mst"?"MST total weight":P.algo==="dijkstra"?"Shortest A→H cost":"Result",totalCost==null?"—":totalCost,""]]);
@@ -5077,14 +5199,20 @@ SIMS.hashing=function(S){ const P=S.params;
   S.transport=false;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const nb=Math.round(P.buckets),bw=(W-32)/nb,top=54;
-    for(let b=0;b<nb;b++){ const items=table.filter(e=>e.h%nb===b);
+    const chains=Array.from({length:nb},(_,b)=>table.filter(e=>e.h%nb===b));
+    const longest=Math.max(1,...chains.map(c=>c.length));
+    const itemH=clamp((H-top-64)/longest,13,30);
+    const maxChars=Math.max(1,Math.floor((bw-12)/6.4));
+    for(let b=0;b<nb;b++){ const items=chains[b];
       ctx.strokeStyle=C.line2||C.line;ctx.strokeRect(16+b*bw,top,bw-4,H-top-56);
-      labLabel(ctx,String(b),16+b*bw+bw/2-4,top-8,C.ink3);
-      items.forEach((e,i)=>{ const y=top+8+i*30;
+      labLabel(ctx,String(b),16+b*bw+bw/2,top-8,C.ink3,"center");
+      items.forEach((e,i)=>{ const y=top+6+i*itemH;
         ctx.fillStyle=lastHash&&lastHash.key===e.key?C.accent:C.panel2;
-        ctx.fillRect(18+b*bw,y,bw-8,24);
-        ctx.strokeStyle=C.ink2;ctx.strokeRect(18+b*bw,y,bw-8,24);
-        labLabel(ctx,e.key.slice(0,9),21+b*bw,y+16,lastHash&&lastHash.key===e.key?"#fff":C.ink); }); }
+        ctx.fillRect(18+b*bw,y,bw-8,itemH-5);
+        ctx.strokeStyle=C.ink2;ctx.strokeRect(18+b*bw,y,bw-8,itemH-5);
+        ctx.font=Math.min(11,itemH-6)+"px IBM Plex Mono";
+        ctx.fillStyle=lastHash&&lastHash.key===e.key?"#fff":C.ink;
+        ctx.fillText(fitText(ctx,e.key,bw-13),21+b*bw,y+itemH-10); }); }
     const collisions=table.length-new Set(table.map(e=>e.h%nb)).size;
     const maxChain=Math.max(0,...Array.from({length:nb},(_,b)=>table.filter(e=>e.h%nb===b).length));
     S.setData([["Keys stored",table.length,""],["Buckets",nb,""],["Load factor α",fmt(table.length/nb,2),""],
@@ -5115,16 +5243,24 @@ SIMS.encryption=function(S){ const P=S.params;
     return [...text].map(c=>((c.charCodeAt(0)^P.shift)).toString(16).padStart(2,"0")).join(" "); }
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const plain=(P.plain||"").slice(0,2000).toUpperCase(),cipher=encrypt();
-    labLabel(ctx,"PLAINTEXT",16,34,C.ink3);
-    ctx.font="600 17px IBM Plex Mono";ctx.fillStyle=C.ink;
-    ctx.fillText(plain.slice(0,44),16,62);
-    arrow(ctx,W/2,84,W/2,116,C.accent,2.6);
-    labLabel(ctx,P.cipher==="caesar"?"shift each letter by "+P.shift:P.cipher==="vigenere"?"shift by keyword "+(P.keyword||"").toUpperCase():"XOR each byte with key "+P.shift,W/2+14,104,C.accent);
-    labLabel(ctx,"CIPHERTEXT",16,148,C.ink3);
-    ctx.font="600 15px IBM Plex Mono";ctx.fillStyle=C.accent;
-    const words=cipher.split(" ");let line="",y=176;
-    words.forEach(w=>{ if((line+" "+w).length>52){ctx.fillText(line,16,y);y+=24;line=w;}else line=line?line+" "+w:w; });
-    ctx.fillText(line,16,y);
+    const wrapLines=(text,font,maxW,maxLines)=>{ ctx.font=font; const out=[]; let line="";
+      text.split(" ").forEach(w=>{ while(ctx.measureText(w).width>maxW&&w.length>1){
+          const cut=Math.max(1,Math.floor(w.length*maxW/ctx.measureText(w).width));
+          if(line){out.push(line);line="";} out.push(w.slice(0,cut)); w=w.slice(cut); }
+        if(line&&ctx.measureText(line+" "+w).width>maxW){ out.push(line); line=w; }
+        else line=line?line+" "+w:w; });
+      if(line)out.push(line);
+      if(out.length>maxLines){ out.length=maxLines; out[maxLines-1]=fitText(ctx,out[maxLines-1]+" …",maxW); }
+      return out; };
+    labLabel(ctx,"PLAINTEXT",16,30,C.ink3);
+    ctx.fillStyle=C.ink;
+    wrapLines(plain,"600 17px IBM Plex Mono",W-32,2).forEach((l,i)=>ctx.fillText(l,16,56+i*22));
+    arrow(ctx,W/2,104,W/2,130,C.accent,2.6);
+    labLabel(ctx,fitText(ctx,P.cipher==="caesar"?"shift each letter by "+P.shift:P.cipher==="vigenere"?"shift by keyword "+(P.keyword||"").toUpperCase().slice(0,18):"XOR each byte with key "+P.shift,W/2-24),W/2+14,120,C.accent);
+    const cLines=clamp(Math.floor((H-168)/22),1,5), cY=H-16-(cLines-1)*22;
+    labLabel(ctx,"CIPHERTEXT",16,cY-26,C.ink3);
+    ctx.fillStyle=C.accent;
+    wrapLines(cipher,"600 15px IBM Plex Mono",W-32,cLines).forEach((l,i)=>ctx.fillText(l,16,cY+i*22));
     const freq={}; plain.replace(/[^A-Z]/g,"").split("").forEach(c=>freq[c]=(freq[c]||0)+1);
     const top=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
     S.setData([["Cipher",P.cipher,""],["Key space",P.cipher==="caesar"?"25 shifts":P.cipher==="vigenere"?"26^(keyword length)":"256 byte values",""],
@@ -5172,13 +5308,16 @@ SIMS["cpu-scheduling"]=function(S){ const P=S.params;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const {gantt,js,makespan}=schedule();
     const cols=["#d9480f","#1d5fb8","#0e7c74","#b8860b","#a03d63","#3d4fa3"];
-    const x0=54,x1=W-24,y=H*0.42;
+    const x0=24,x1=W-24,y=H-96;
+    captionPill(ctx,"Gantt chart — who runs when",14,22,C,W-28);
+    js.forEach((j,i)=>{ const col=W<500?i%2:0,row=W<500?Math.floor(i/2):i;
+      labLabel(ctx,j.name+": arr "+j.arrival+" burst "+j.burst+" prio "+j.prio,24+col*(W/2-16),52+row*17,C.ink2); });
+    let lastLabX=-99;
     gantt.forEach(g=>{ const x=x0+(x1-x0)*g.from/makespan,w=(x1-x0)*(g.to-g.from)/makespan;
-      ctx.fillStyle=cols["ABCDEFG".indexOf(g.name)];ctx.globalAlpha=0.8;ctx.fillRect(x,y,w-2,44);ctx.globalAlpha=1;
-      labLabel(ctx,g.name,x+w/2-4,y+27,"#fff"); labLabel(ctx,String(g.from),x-3,y+62,C.ink3); });
-    labLabel(ctx,String(makespan),x1-8,y+62,C.ink3);
-    labLabel(ctx,"Gantt chart — who runs when",14,22,C.ink3);
-    js.forEach((j,i)=>labLabel(ctx,j.name+": arr "+j.arrival+" burst "+j.burst+" prio "+j.prio,54,52+i*17,C.ink2));
+      ctx.fillStyle=cols["ABCDEFG".indexOf(g.name)];ctx.globalAlpha=0.8;ctx.fillRect(x,y,Math.max(2,w-2),42);ctx.globalAlpha=1;
+      if(w>=13)labLabel(ctx,g.name,x+w/2,y+26,"#fff","center");
+      if(x-lastLabX>=24){ labLabel(ctx,String(g.from),x,y+60,C.ink3,"center"); lastLabX=x; } });
+    labLabel(ctx,String(makespan),x1,y+60,C.ink3,"center");
     const avgWait=js.reduce((s,j)=>s+(j.finish-j.arrival-j.burst),0)/js.length;
     const avgTurn=js.reduce((s,j)=>s+(j.finish-j.arrival),0)/js.length;
     S.setData([["Algorithm",P.algo,""],["Makespan",makespan,"time units"],["Avg waiting time",fmt(avgWait,2),""],["Avg turnaround",fmt(avgTurn,2),""],["Context slices",gantt.length,""]]);
@@ -5213,13 +5352,13 @@ SIMS.network=function(S){ const P=S.params;
   S.draw=()=>{ const {ctx,W,H}=S,C=themeColors(); ctx.clearRect(0,0,W,H);
     const y=H/2,xa=W*0.14,xb=W*0.86;
     [[xa,"Sender"],[xb,"Receiver"]].forEach(n=>{ ctx.strokeStyle=C.ink2;ctx.lineWidth=2;
-      ctx.strokeRect(n[0]-42,y-52,84,104); labLabel(ctx,n[1],n[0]-26,y+74,C.ink2); });
+      ctx.strokeRect(n[0]-42,y-52,84,104); labLabel(ctx,n[1],n[0],y+74,C.ink2,"center"); });
     ctx.strokeStyle=C.line;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(xa+42,y);ctx.lineTo(xb-42,y);ctx.stroke();ctx.setLineDash([]);
     pkts.forEach(p=>{ const x=p.dir===1?xa+42+(xb-xa-84)*p.prog:xb-42-(xb-xa-84)*p.prog;
       const yy=y+(p.dir===1?-22:22);
       ctx.fillStyle=p.ack?C.good:C.accent;ctx.fillRect(x-13,yy-10,26,20);
-      labLabel(ctx,p.ack?"ACK":String(p.id),x-9,yy+4,"#fff"); });
-    labLabel(ctx,"packets → · acknowledgements ← · lost packets vanish mid-link",14,22,C.ink3);
+      labLabel(ctx,p.ack?"ACK":String(p.id),x,yy+4,"#fff","center"); });
+    captionPill(ctx,"packets → · ACKs ← · lost packets vanish mid-link",14,22,C,W-28);
     const rtt=2*P.latency;
     S.setData([["Sent",sent,""],["Delivered",delivered,""],["Retransmissions",retrans,""],
       ["Round-trip time",rtt,"ms"],["Loss rate",fmt(100*P.loss,0),"%"],
